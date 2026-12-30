@@ -144,6 +144,12 @@ void InitWindows(Napi::Object exports) {
         if (0 > alpha || 255 < alpha) throw Napi::RangeError::New(a.Env(), "The alpha must be between 0 and 255");
         return Win<wxWindow>(a)->SetTransparent(static_cast<wxByte>(alpha));
     });
+    Def(exports, "wxWindow_GetWindowStyleFlag", [](Args a) {
+        return static_cast<int>(Win<wxWindow>(a)->GetWindowStyleFlag());
+    });
+    Def(exports, "wxWindow_SetWindowStyleFlag", [](Args a) {
+        Win<wxWindow>(a)->SetWindowStyleFlag(static_cast<long>(IntArg(a, 1)));
+    });
     // (stockCursor): a wxCURSOR_* constant
     Def(exports, "wxWindow_SetCursor", [](Args a) {
         const int cursor = IntArg(a, 1);

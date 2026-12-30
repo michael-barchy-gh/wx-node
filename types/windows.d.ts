@@ -117,6 +117,8 @@ export class wxWindow extends wxObject {
     SetBackgroundStyle(style: number): boolean;
     /** Takes an alpha from 0 to 255. Returns false where the platform cannot do it. */
     SetTransparent(alpha: number): boolean;
+    GetWindowStyleFlag(): number;
+    SetWindowStyleFlag(style: number): void;
     /** Takes a wxCURSOR_ constant. */
     SetCursor(cursor: number): boolean;
     /** Takes the wxTOUCH_ gestures to receive. */
