@@ -73,6 +73,20 @@ frame.Bind(wx.wxEVT_CLOSE_WINDOW, (event) => {
 
 As in wxWidgets, a handler that does not call `event.Skip()` replaces the default processing.
 
+### TypeScript
+
+The definitions are included. The type of an event determines what its handler receives:
+
+```ts
+import * as wx from 'wx-node';
+
+frame.Bind(wx.wxEVT_KEY_DOWN, (event) => {
+    if (wx.WXK_ESCAPE === event.keyCode) frame.Close();
+});
+```
+
+This is for TypeScript compiled to CommonJS. In an ES module, write `import wx from 'wx-node'` instead.
+
 ### Long lists
 
 `wxRecycledList` only has windows for the visible rows, and reuses them while scrolling:

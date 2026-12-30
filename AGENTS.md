@@ -55,6 +55,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `lib/windows.js`, `lib/dialogs.js`, `lib/controls.js` | Classes of windows, dialogs, controls |
 | `lib/graphics.js`, `lib/menus.js`, `lib/sizers.js` | Classes of fonts, images and drawing, menus, sizers |
 | `lib/recycled-list.js` | wxRecycledList, a list which reuses its rows. Not a wxWidgets class |
+| `index.d.ts`, `types/` | TypeScript definitions, one file per theme. `test/types.test.js` compares them with the real API |
 | `src/common.h` | Object arrays, `Def()`, conversions between C++ and JS |
 | `src/main.cpp` | Entry point, argument helpers |
 | `src/constants.cpp` | Constants |
@@ -81,7 +82,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 1. C++: `Def(exports, "wxClass_new", ...)`, then one `Def` per method. Check every argument that wxWidgets would only assert on
 2. `lib/`: the class, exported by its file. A method returning a window also goes in `returnsWindow`, in `lib/methods.js`
 3. `src/events.cpp`: its event types and their data. `src/constants.cpp`: its constants
-4. A test in `test/`, then the mapping below and README.md
+4. `types/`: the class, its constants and its events. `npm test` fails if something is missing
+5. A test in `test/`, then the mapping below and README.md
 
 ## Status
 
@@ -176,6 +178,5 @@ These apply to every component.
 
 ### Next
 
-1. TypeScript definitions
-2. First builds on macOS and Linux
-3. Automatic row heights for `wxRecycledList`
+1. First builds on macOS and Linux
+2. Automatic row heights for `wxRecycledList`

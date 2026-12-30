@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "description": "Node.js bindings for wxWidgets 3.4 (Windows, macOS, Linux)",
   "main": "index.js",
+  "types": "index.d.ts",
   "files": [
     "index.js",
     "binding-options.js",
     "CMakeLists.txt",
+    "index.d.ts",
+    "types",
     "lib",
     "src",
     "scripts",
@@ -33,5 +36,8 @@
     "cmake-js": "^9.0.0",
     "node-addon-api": "^8.9.2",
     "pkg-prebuilds": "^1.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }
