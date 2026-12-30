@@ -64,6 +64,7 @@ export const wxEVT_MOTION: wxEventType<wxMouseEvent>;
 export const wxEVT_MOUSEWHEEL: wxEventType<wxMouseEvent>;
 export const wxEVT_ENTER_WINDOW: wxEventType<wxMouseEvent>;
 export const wxEVT_LEAVE_WINDOW: wxEventType<wxMouseEvent>;
+export const wxEVT_MOUSE_CAPTURE_LOST: wxEventType<wxEvent>;
 export const wxEVT_IDLE: wxEventType<wxEvent>;
 export const wxEVT_PAINT: wxEventType<wxEvent>;
 export const wxEVT_SEARCH: wxEventType<wxCommandEvent>;

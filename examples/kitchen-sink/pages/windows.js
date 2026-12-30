@@ -115,7 +115,8 @@ function buildEffects(page) {
             for (let i = 0; 100 > i; i++) new wx.wxPanel(parent);
             area.Thaw();
             page.Log(`${parent.GetChildren().length} windows in ${(performance.now() - start).toFixed(0)} ms`);
-            page.Log(`Destroyed: ${parent.Destroy()}, alive: ${parent.IsAlive()}`);
+            page.Log(`Destroyed: ${parent.Destroy()}, alive until the end of the handler: ${parent.IsAlive()}`);
+            setTimeout(() => page.IsAlive() && page.Log(`Alive afterwards: ${parent.IsAlive()}`), 50);
         },
     });
 }

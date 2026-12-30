@@ -55,6 +55,10 @@ export class wxWindow extends wxObject {
     IsEnabled(): boolean;
     /** Returns false if a wxEVT_CLOSE_WINDOW handler refused. */
     Close(force?: boolean): boolean;
+    /**
+     * In an event handler, only hides the window: it is destroyed just after the handler. A wxFrame or a
+     * wxDialog always waits for the main loop.
+     */
     Destroy(): boolean;
 
     SetLabel(label: string): void;
@@ -94,6 +98,14 @@ export class wxWindow extends wxObject {
     Thaw(): void;
     SetFocus(): void;
     HasFocus(): boolean;
+    /**
+     * Receives all the mouse events until ReleaseMouse(), even outside of the window. The system can end it
+     * earlier: wxEVT_MOUSE_CAPTURE_LOST tells it.
+     */
+    CaptureMouse(): void;
+    /** Throws if this window does not have the mouse: see HasCapture(). */
+    ReleaseMouse(): void;
+    HasCapture(): boolean;
 
     SetFont(font: wxFont): boolean;
     GetFont(): wxFont;

@@ -38,7 +38,7 @@ void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_Disable", [](Args a) { return Win<wxWindow>(a)->Disable(); });
     Def(exports, "wxWindow_IsEnabled", [](Args a) { return Win<wxWindow>(a)->IsEnabled(); });
     Def(exports, "wxWindow_Close", [](Args a) { return Win<wxWindow>(a)->Close(BoolArg(a, 1, false)); });
-    Def(exports, "wxWindow_Destroy", [](Args a) { return Win<wxWindow>(a)->Destroy(); });
+    Def(exports, "wxWindow_Destroy", [](Args a) { return DestroySafely(Win<wxWindow>(a)); });
 
     Def(exports, "wxWindow_SetLabel", [](Args a) { Win<wxWindow>(a)->SetLabel(StrArg(a, 1)); });
     Def(exports, "wxWindow_GetLabel", [](Args a) { return Win<wxWindow>(a)->GetLabel(); });

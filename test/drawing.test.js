@@ -106,6 +106,41 @@ test('text and bitmaps', { timeout: 10000 }, async () => {
     assert.deepEqual(pixel, [0, 255, 0]);
 });
 
+test('stretched text keeps its proportions', { timeout: 10000 }, async () => {
+    const { plain, wide, tall, extents } = await paintOnce((panel) => {
+        const dc = new wx.wxAutoBufferedPaintDC(panel);
+        dc.SetBackground(new wx.wxBrush('white'));
+        dc.Clear();
+        const gc = wx.wxGraphicsContext.Create(dc);
+        gc.SetFont(new wx.wxFont(12), 'black');
+        const extents = [gc.GetTextExtent('Scaled')];
+        gc.DrawText('Scaled', 10, 0);
+        const scales = [
+            [2, 1, 50],
+            [1, 2, 100],
+        ];
+        for (const [x, y, top] of scales) {
+            gc.PushState();
+            gc.Translate(10, top);
+            gc.Scale(x, y);
+            extents.push(gc.GetTextExtent('Scaled'));
+            gc.DrawText('Scaled', 0, 0);
+            gc.PopState();
+        }
+        gc.Destroy();
+        const inkWidth = (top) => {
+            const columns = [];
+            for (let x = 0; 250 > x; x++)
+                for (let y = top; top + 48 > y; y++) if (128 > rgb(dc.GetPixel([x, y]))[1]) columns.push(x);
+            return Math.max(...columns) - Math.min(...columns) + 1;
+        };
+        return { plain: inkWidth(0), wide: inkWidth(50), tall: inkWidth(100), extents };
+    });
+    assert.ok(6 >= Math.abs(2 * plain - wide), `${wide} pixels wide, instead of ${2 * plain}`);
+    assert.ok(4 >= Math.abs(plain - tall), `${tall} pixels wide, instead of ${plain}`);
+    for (const extent of extents) assert.ok(2 >= Math.abs(extents[0].width - extent.width), JSON.stringify(extents));
+});
+
 test('mistakes throw, and nothing outlives the handler', { timeout: 10000 }, async () => {
     const other = new wx.wxFrame(null);
     assert.throws(() => new wx.wxPaintDC(other), /Only a wxEVT_PAINT handler/);

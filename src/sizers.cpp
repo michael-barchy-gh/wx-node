@@ -145,7 +145,7 @@ void InitSizers(Napi::Object exports) {
 
     Def(exports, "wxSizer_Detach", [](Args a) { return SlotArg(a).sizer->Detach(Win<wxWindow>(a, 1)); });
     // (deleteWindows): also deletes the sizers inside this one
-    Def(exports, "wxSizer_Clear", [](Args a) { SlotArg(a).sizer->Clear(BoolArg(a, 1, false)); });
+    Def(exports, "wxSizer_Clear", [](Args a) { ClearSafely(SlotArg(a).sizer, BoolArg(a, 1, false)); });
     Def(exports, "wxSizer_SetMinSize", [](Args a) { SlotArg(a).sizer->SetMinSize(SizeArg(a, 1)); });
     Def(exports, "wxSizer_ShowItems", [](Args a) { SlotArg(a).sizer->ShowItems(BoolArg(a, 1, true)); });
 

@@ -1,7 +1,15 @@
 #include "common.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <wx/dcbuffer.h>
 #include <wx/graphics.h>
+
+#ifdef __WXGTK__
+#include <gtk/gtk.h>
+#include <wx/fontutil.h>
+#endif
 
 namespace {
 
@@ -18,6 +26,8 @@ struct Context {
     int states = 0;
     int layers = 0;
     bool hasFont = false;
+    wxFont font;
+    wxColour colour;
 };
 
 ValueArray<wxPen>& wxPens = *new ValueArray<wxPen>;
@@ -99,6 +109,53 @@ std::unique_ptr<wxGraphicsContext> CreateContext(const wxDC& dc) {
 }
 
 wxGraphicsContext& GC(Args a) { return *ContextArg(a).gc; }
+
+#ifdef __WXGTK__
+// Whether the current transformation changes the proportions
+bool IsStretched(cairo_t* cairo) {
+    cairo_matrix_t m;
+    cairo_get_matrix(cairo, &m);
+    const double x = std::hypot(m.xx, m.yx), y = std::hypot(m.xy, m.yy);
+    const double tolerance = 1e-6 * std::max(x, y);
+    return tolerance < std::abs(x - y) || tolerance * std::max(x, y) < std::abs(m.xx * m.xy + m.yx * m.yy);
+}
+
+// Same as DrawText() in wxWidgets, except that Pango measures the letters before the transformation: it gives them
+// wrong widths in a stretched context
+void DrawStretchedText(cairo_t* cairo, const Context& context, const wxString& text, double x, double y) {
+    cairo_save(cairo);
+    cairo_identity_matrix(cairo);
+    PangoLayout* layout = pango_cairo_create_layout(cairo);
+    cairo_restore(cairo);
+    GdkScreen* screen = gdk_screen_get_default();
+    const float scale = screen ? static_cast<float>(gdk_screen_get_resolution(screen) / 96) : 1;
+    const wxFont font = 1 == scale ? context.font : context.font.Scaled(scale);
+    pango_layout_set_font_description(layout, font.GetNativeFontInfo()->description);
+    const auto utf8 = text.utf8_str();
+    pango_layout_set_text(layout, utf8, static_cast<int>(utf8.length()));
+    context.font.GTKSetPangoAttrs(layout);
+    const auto& colour = context.colour;
+    cairo_save(cairo);
+    cairo_set_source_rgba(
+        cairo, colour.Red() / 255.0, colour.Green() / 255.0, colour.Blue() / 255.0, colour.Alpha() / 255.0
+    );
+    cairo_move_to(cairo, x, y);
+    pango_cairo_show_layout(cairo, layout);
+    cairo_restore(cairo);
+    g_object_unref(layout);
+}
+#endif
+
+void DrawTextAt(const Context& context, const wxString& text, double x, double y) {
+#ifdef __WXGTK__
+    auto* cairo = static_cast<cairo_t*>(context.gc->GetNativeContext());
+    if (IsStretched(cairo)) {
+        DrawStretchedText(cairo, context, text, x, y);
+        return;
+    }
+#endif
+    context.gc->DrawText(text, x, y);
+}
 
 wxGraphicsPath& PathArg(Args a, size_t i = 0) {
     return const_cast<wxGraphicsPath&>(ValueArg(a, i, wxGraphicsPaths, "wxGraphicsPath"));
@@ -234,7 +291,9 @@ void InitContext(Napi::Object exports) {
     // (font, colour)
     Def(exports, "wxGraphicsContext_SetFont", [](Args a) {
         auto& context = ContextArg(a);
-        context.gc->SetFont(FontArg(a, 1), ColourArg(a, 2));
+        context.font = FontArg(a, 1);
+        context.colour = ColourArg(a, 2);
+        context.gc->SetFont(context.font, context.colour);
         context.hasFont = true;
     });
     // (text, x, y, angle): the angle is in radians
@@ -242,16 +301,32 @@ void InitContext(Napi::Object exports) {
         auto& context = ContextArg(a);
         if (!context.hasFont) throw Napi::Error::New(a.Env(), "Call SetFont() first");
         const double x = DoubleArg(a, 2), y = DoubleArg(a, 3);
-        if (Has(a, 4))
-            context.gc->DrawText(StrArg(a, 1), x, y, DoubleArg(a, 4));
-        else
-            context.gc->DrawText(StrArg(a, 1), x, y);
+        const auto text = StrArg(a, 1);
+        if (!Has(a, 4)) {
+            DrawTextAt(context, text, x, y);
+            return;
+        }
+        const double angle = DoubleArg(a, 4);
+        const auto transform = context.gc->GetTransform();
+        context.gc->Translate(x, y);
+        context.gc->Rotate(-angle);
+        DrawTextAt(context, text, 0, 0);
+        context.gc->SetTransform(transform);
     });
     Def(exports, "wxGraphicsContext_GetTextExtent", [](Args a) -> Napi::Value {
         auto& context = ContextArg(a);
         if (!context.hasFont) throw Napi::Error::New(a.Env(), "Call SetFont() first");
         double width = 0, height = 0;
-        context.gc->GetTextExtent(StrArg(a, 1), &width, &height);
+        const auto text = StrArg(a, 1);
+#ifdef __WXGTK__
+        auto* cairo = static_cast<cairo_t*>(context.gc->GetNativeContext());
+        cairo_save(cairo);
+        if (IsStretched(cairo)) cairo_identity_matrix(cairo);
+        context.gc->GetTextExtent(text, &width, &height);
+        cairo_restore(cairo);
+#else
+        context.gc->GetTextExtent(text, &width, &height);
+#endif
         auto size = Napi::Object::New(a.Env());
         size.Set("width", width);
         size.Set("height", height);

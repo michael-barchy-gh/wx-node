@@ -2,6 +2,7 @@
 
 #include <wx/wx.h>
 #include <wx/tracker.h>
+#include <wx/weakref.h>
 #include <napi.h>
 
 #include <memory>
@@ -186,6 +187,7 @@ void InitConstants(Napi::Object exports);
 void InitApp(Napi::Object exports);
 void InitEvents(Napi::Object exports);
 void InitWindows(Napi::Object exports);
+void InitCapture(Napi::Object exports);
 void InitControls(Napi::Object exports);
 void InitMenus(Napi::Object exports);
 void InitSizers(Napi::Object exports);
@@ -193,6 +195,25 @@ void InitDialogs(Napi::Object exports);
 void InitContainers(Napi::Object exports);
 void InitImages(Napi::Object exports);
 void InitDrawing(Napi::Object exports);
+
+class wxBookCtrlBase;
+
+// These delete windows. During an event handler, which may belong to one of them, they only hide the windows:
+// the main loop deletes them after the handler, with DestroyPendingWindows()
+bool DestroySafely(wxWindow* win);
+bool DeletePageSafely(wxBookCtrlBase* book, size_t index);
+void ClearSafely(wxSizer* sizer, bool deleteWindows);
+void DestroyPendingWindows();
+
+// Keeps the top level windows waiting for their destruction alive, when a handler runs its own loop
+class KeepPendingWindows {
+public:
+    KeepPendingWindows();
+    ~KeepPendingWindows();
+
+private:
+    std::vector<wxWeakRef<wxWindow>> m_windows;
+};
 
 // A wxSHOW_EFFECT_* constant for this window. Windows can only blend top level windows: others get no effect
 wxShowEffect EffectArg(Args a, size_t i, bool isTopLevel);

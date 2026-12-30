@@ -42,6 +42,8 @@ add_library(${PROJECT_NAME} MODULE
     src/app.cpp
     src/events.cpp
     src/windows.cpp
+    src/capture.cpp
+    src/destroy.cpp
     src/controls.cpp
     src/menus.cpp
     src/sizers.cpp
@@ -59,6 +61,11 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 )
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_JS_INC})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_JS_LIB} wx::html wx::core wx::base)
+if(UNIX AND NOT APPLE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+    target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::GTK3)
+endif()
 if(WX_NODE_WEBVIEW)
     target_link_libraries(${PROJECT_NAME} PRIVATE wx::webview)
 endif()

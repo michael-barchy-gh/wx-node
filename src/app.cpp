@@ -35,18 +35,27 @@ public:
         SetExitOnFrameDelete(true);
     }
 
+    // Also called by the loops of modal dialogs
+    bool ProcessIdle() override {
+        DestroyPendingWindows();
+        const KeepPendingWindows keep;
+        return wxApp::ProcessIdle();
+    }
+
     // Returns false once the loop is over
     bool Pump() {
         wxStopWatch elapsed;
         while (!m_exitRequested && m_mainLoop->Pending()) {
             m_needsIdle = true;
             if (!DispatchEvent()) m_exitRequested = true;
+            DestroyPendingWindows();
             if (elapsed.Time() >= kPumpBudgetMs) break;
         }
         if (HasPendingEvents()) {
             m_needsIdle = true;
             ProcessPendingEvents();
         }
+        DestroyPendingWindows();
         if (m_needsIdle || !wxPendingDelete.empty() || m_sinceIdle.Time() >= kIdleIntervalMs) {
             m_needsIdle = m_mainLoop->ProcessIdle();
             m_sinceIdle.Start();

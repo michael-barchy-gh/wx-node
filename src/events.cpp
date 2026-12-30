@@ -166,6 +166,7 @@ void InitEvents(Napi::Object exports) {
     E(wxEVT_MOUSEWHEEL);
     E(wxEVT_ENTER_WINDOW);
     E(wxEVT_LEAVE_WINDOW);
+    E(wxEVT_MOUSE_CAPTURE_LOST);
     E(wxEVT_IDLE);
     E(wxEVT_PAINT);
     E(wxEVT_SEARCH);

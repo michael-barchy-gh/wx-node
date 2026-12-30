@@ -38,6 +38,33 @@ function buildMouse(page) {
     });
 }
 
+function buildCapture(page) {
+    const section = page.AddSection('Mouse capture: drag the square, even out of the window');
+    const area = new wx.wxPanel(section.box, wx.wxID_ANY, null, null, wx.wxBORDER_SIMPLE);
+    area.SetBackgroundColour('#f0fdf4');
+    const square = new wx.wxWindow(area, wx.wxID_ANY, [10, 10], [area.FromDIP(40), area.FromDIP(40)]);
+    square.SetBackgroundColour('#16a34a');
+    let grip = null;
+    square.Bind(wx.wxEVT_LEFT_DOWN, (event) => {
+        grip = event.GetPosition();
+        if (!square.HasCapture()) square.CaptureMouse();
+    });
+    square.Bind(wx.wxEVT_MOTION, (event) => {
+        if (!square.HasCapture()) return;
+        const { x, y } = area.ScreenToClient(square.ClientToScreen(event.GetPosition()));
+        square.SetPosition([x - grip.x, y - grip.y]);
+        page.frame.SetStatusText(`Dragged to ${x - grip.x}, ${y - grip.y}`);
+    });
+    square.Bind(wx.wxEVT_LEFT_UP, () => {
+        if (!square.HasCapture()) return;
+        square.ReleaseMouse();
+        page.Log('The square is released');
+    });
+    square.Bind(wx.wxEVT_MOUSE_CAPTURE_LOST, () => page.Log('The system took the mouse back'));
+    section.AddWide(area, 100);
+    section.AddButtons({ 'Put it back': () => square.SetPosition([10, 10]) });
+}
+
 function buildKeyboard(page) {
     const section = page.AddSection('Keyboard and focus: click here, then type');
     const area = new wx.wxWindow(section.box, wx.wxID_ANY, null, null, wx.wxWANTS_CHARS | wx.wxBORDER_SIMPLE);
@@ -104,6 +131,7 @@ function buildOwn(page) {
 
 function build(page) {
     buildMouse(page);
+    buildCapture(page);
     buildKeyboard(page);
     buildOwn(page);
 }

@@ -64,6 +64,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `src/app.cpp` | wxApp and the main loop: `wxApp_Pump()` handles the waiting events, called by a timer in `lib/app.js` |
 | `src/events.cpp` | `Bind`, event types, event data sent to JS |
 | `src/windows.cpp` | wxWindow, wxFrame, wxPanel, wxStatusBar |
+| `src/capture.cpp` | Mouse capture |
+| `src/destroy.cpp` | Destruction of windows, delayed during event handlers |
 | `src/containers.cpp` | Books, wxScrolledWindow, wxSplitterWindow, wxToolBar |
 | `src/controls.cpp` | Controls and pickers |
 | `src/images.cpp` | wxBitmap, wxStaticBitmap, wxFont |
@@ -75,6 +77,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 ### Object lifetime
 
 - `ObjectArray` (windows, menus): emptied by wxWidgets when it destroys the object. An index is never reused
+- A window must not be deleted during its own event. Delete windows with the functions of `src/destroy.cpp`, which wait for the end of the handlers (`g_callbackDepth`)
 - Sizers: emptied by their destructor. A sizer has one owner, a window or another sizer
 - `ValueArray` (fonts, bitmaps, pens, brushes, paths): copied by wxWidgets, removed when JS collects the object
 - `PaintScope` (wxPaintDC, wxGraphicsContext): deleted when the `wxEVT_PAINT` handler that made them returns
@@ -104,6 +107,9 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - On Windows, `wxSHOW_EFFECT_BLEND` fails on child windows, including the pages of a wxSimplebook, and leaves them half shown. `EffectArg()` replaces it with no effect for them
 - On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
 - On Linux, `StaticText` in `src/controls.cpp` gives wrapped texts the best size they have on Windows
+- On Linux, Pango gives letters wrong widths when the context is stretched, as with `Scale(2, 1)`: `DrawText()` in `src/drawing.cpp` measures them before the transformation
+- On Linux, `SetTransparent` only works before `Show()`
+- wxWidgets asserts if a window loses the mouse without handling it, or is destroyed while it has it: `CaptureFilter` handles both, and sends `wxEVT_MOUSE_CAPTURE_LOST` to JS a little later. It uses `wxMouseCapture::stack`, which wxWidgets does not declare in a header
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
 ## Mapping: NativeScript UI => wxWidgets
@@ -181,7 +187,7 @@ These apply to every component.
 | FormattedString, Span | `SetLabelMarkup` | Yes | Labels and buttons |
 | Borders, radius, gradients | wxPaintDC, wxGraphicsContext | Yes | On a wxPanel, not on native controls |
 | Shadows | wxGraphicsContext | Yes | No blur: draw several translucent shapes, as in `examples/drawing.js` |
-| tap, doubleTap, touch, pan | wxMouseEvent | Yes | To be composed in JS |
+| tap, doubleTap, touch, pan | wxMouseEvent | Yes | To be composed in JS. `CaptureMouse` lets a pan go on outside of the window |
 | longPress, pinch, rotation | wxGestureEvent, `EnableTouchEvents` | Yes | Not tested: needs a touch screen |
 | Page transitions | `wxSimplebook.SetEffects` | Yes | Not tested visually. No `wxSHOW_EFFECT_BLEND` on Windows |
 | Animation | Node timers + `SetPosition`, `SetSize` | Yes | No rotation or scale of native controls |

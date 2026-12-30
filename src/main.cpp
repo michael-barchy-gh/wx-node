@@ -89,6 +89,7 @@ static Napi::Object Init(Napi::Env env, Napi::Object exports) {
     InitApp(exports);
     InitEvents(exports);
     InitWindows(exports);
+    InitCapture(exports);
     InitControls(exports);
     InitMenus(exports);
     InitSizers(exports);

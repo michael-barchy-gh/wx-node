@@ -114,7 +114,8 @@ void InitBooks(Napi::Object exports) {
         if (wxNOT_FOUND != book->FindPage(page)) throw Napi::Error::New(a.Env(), "This page was already added");
         return book->AddPage(page, StrArg(a, 2, ""), BoolArg(a, 3, false), IntArg(a, 4, wxBookCtrlBase::NO_IMAGE));
     });
-    Def(exports, "wxBookCtrlBase_DeletePage", [](Args a) { return Win<wxBookCtrlBase>(a)->DeletePage(PageArg(a)); });
+    Def(exports, "wxBookCtrlBase_DeletePage",
+        [](Args a) { return DeletePageSafely(Win<wxBookCtrlBase>(a), PageArg(a)); });
     Def(exports, "wxBookCtrlBase_GetPage", [](Args a) { return Win<wxBookCtrlBase>(a)->GetPage(PageArg(a)); });
     Def(exports, "wxBookCtrlBase_GetPageCount",
         [](Args a) { return static_cast<int>(Win<wxBookCtrlBase>(a)->GetPageCount()); });

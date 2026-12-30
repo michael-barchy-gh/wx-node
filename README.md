@@ -137,6 +137,25 @@ panel.Bind(wx.wxEVT_PAINT, () => {
 The DC and the context end with the handler, and cannot be used afterwards. `gc.Destroy()` ends the context
 earlier, to go back to the DC.
 
+### Dragging
+
+`CaptureMouse()` sends all the mouse events to a window until `ReleaseMouse()`, even when the mouse leaves it:
+
+```js
+panel.Bind(wx.wxEVT_LEFT_DOWN, () => panel.CaptureMouse());
+panel.Bind(wx.wxEVT_MOTION, (event) => {
+    if (panel.HasCapture()) console.log('Dragging', event.GetPosition());
+});
+panel.Bind(wx.wxEVT_LEFT_UP, () => {
+    if (panel.HasCapture()) panel.ReleaseMouse();
+});
+panel.Bind(wx.wxEVT_MOUSE_CAPTURE_LOST, () => console.log('Cancelled by the system'));
+```
+
+The system can take the mouse back, for example when the window is disabled or hidden. The window then gets
+`wxEVT_MOUSE_CAPTURE_LOST`, and must not call `ReleaseMouse()`. Release the mouse before opening a dialog: on Windows,
+the window would keep it.
+
 ### Adding many controls
 
 In a window already shown, call `Freeze()` on the parent before creating many controls, and `Thaw()` once they are laid
@@ -153,9 +172,12 @@ be frozen this way: put the controls in a `wxPanel`. `wxRecycledList` does this 
   not available for the native dialogs (files, folders, messages).
 - `wxEVT_SCROLLED` is an addition: a `wxScrolledWindow` sends it after scrolling.
 - `wxWebView.RunScriptAsync()` returns a promise for the result, as a string.
+- `wxEVT_MOUSE_CAPTURE_LOST` does not have to be handled, and arrives just after the loss instead of during it.
 - Dates are JavaScript `Date` objects.
 - Positions are `[x, y]` or `{ x, y }`, sizes `[w, h]` or `{ width, height }`, and colours are strings.
 - Using a destroyed object, or one of the wrong class, throws an error.
+- In an event handler, `Destroy()`, `DeletePage()` and `Clear(true)` hide the windows at once, and destroy them just
+  after the handler: `IsAlive()` is still true until then. A handler can thus destroy its own window.
 - An error thrown in an event handler is an uncaught exception, as elsewhere in Node.
 
 ### Functions without classes
@@ -174,7 +196,7 @@ Requirements:
 
 - Node.js 18.17 or later
 - CMake 3.24 or later and a C++17 compiler. On Windows, the Visual Studio Build Tools include both
-- On Linux, GTK 3 (`libgtk-3-dev`). For `wxWebView`, also WebKitGTK and the CMake option `WX_NODE_WEBVIEW`
+- On Linux, GTK 3 (`libgtk-3-dev`) and `pkg-config`. For `wxWebView`, also WebKitGTK and the CMake option `WX_NODE_WEBVIEW`
 
 ```sh
 npm install --ignore-scripts
