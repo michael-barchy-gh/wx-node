@@ -3,7 +3,7 @@ node_modules/
 
 # Build output
 build/
-prebuilds/
+!prebuilds/**
 *.tgz
 
 # Logs

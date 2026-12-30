@@ -50,6 +50,10 @@ function buildFrames(page) {
             frame.ShowWithEffect(wx.wxSHOW_EFFECT_BLEND, 300);
         }),
         Transparency: withChild((frame) => page.Log(`Transparent: ${frame.SetTransparent(200)}`)),
+        'Style flag': withChild((frame) => {
+            page.Log(`Style flag: ${frame.GetWindowStyleFlag()}`);
+            frame.SetWindowStyleFlag(frame.GetWindowStyleFlag());
+        }),
         State: withChild((frame) => {
             page.Log(
                 `Active ${frame.IsActive()}, maximized ${frame.IsMaximized()}, iconized ${frame.IsIconized()}, ` +

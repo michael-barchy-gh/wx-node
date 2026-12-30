@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         # Linux binaries need at least the glibc of the oldest image used here
-        os: [windows-2022, ubuntu-22.04, macos-latest]
+        os: [windows-2022, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     env:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
