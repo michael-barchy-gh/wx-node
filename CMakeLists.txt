@@ -69,6 +69,8 @@ if(WIN32)
 endif()
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /W3)
+    target_link_options(${PROJECT_NAME} PRIVATE /DELAYLOAD:NODE.EXE)
+    target_link_libraries(${PROJECT_NAME} PRIVATE delayimp)
     if(CMAKE_JS_NODELIB_DEF AND CMAKE_JS_NODELIB_TARGET)
         execute_process(COMMAND ${CMAKE_AR} /def:${CMAKE_JS_NODELIB_DEF}
             /out:${CMAKE_JS_NODELIB_TARGET} ${CMAKE_STATIC_LINKER_FLAGS})

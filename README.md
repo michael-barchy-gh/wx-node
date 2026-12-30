@@ -134,6 +134,12 @@ panel.Bind(wx.wxEVT_PAINT, () => {
 The DC and the context end with the handler, and cannot be used afterwards. `gc.Destroy()` ends the context
 earlier, to go back to the DC.
 
+### Adding many controls
+
+In a window already shown, call `Freeze()` on the parent before creating many controls, and `Thaw()` once they are laid
+out. Otherwise each new control repaints the previous ones, which can take seconds on Windows. A `wxFrame` itself cannot
+be frozen this way: put the controls in a `wxPanel`. `wxRecycledList` does this by itself.
+
 ### Differences from wxWidgets
 
 - `MainLoop()` returns at once, with a promise for the end of the loop. The interface runs on Node's main
