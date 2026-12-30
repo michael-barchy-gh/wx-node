@@ -42,7 +42,7 @@ class MainFrame extends wx.wxFrame {
             null,
             wx.wxTE_MULTILINE | wx.wxTE_READONLY | wx.wxTE_DONTWRAP,
         );
-        this.SetClientSize([this.FromDIP(1000), this.FromDIP(720)]);
+        this.SetClientSize([this.FromDIP(1000), this.FromDIP(600)]);
         this.SetMinSize([this.FromDIP(600), this.FromDIP(400)]);
         inner.SetSashGravity(1);
         inner.SetMinimumPaneSize(this.FromDIP(60));

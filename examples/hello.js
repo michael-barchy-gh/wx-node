@@ -54,7 +54,9 @@ class MyFrame extends wx.wxFrame {
 
 class MyApp extends wx.wxApp {
     OnInit() {
-        new MyFrame().Show();
+        const f = new MyFrame();
+        f.Show();
+        f.Centre();
         return true;
     }
 }

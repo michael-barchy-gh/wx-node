@@ -91,6 +91,7 @@ class DrawingApp extends wx.wxApp {
         new Card(frame);
         frame.SetClientSize([frame.FromDIP(460), frame.FromDIP(260)]);
         frame.Show();
+        frame.Centre();
         return true;
     }
 }

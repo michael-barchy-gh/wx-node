@@ -34,6 +34,7 @@ class ListApp extends wx.wxApp {
         });
         frame.SetClientSize([frame.FromDIP(420), frame.FromDIP(420)]);
         frame.Show();
+        frame.Centre();
         return true;
     }
 }

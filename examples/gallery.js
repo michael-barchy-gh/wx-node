@@ -69,7 +69,9 @@ class Gallery extends wx.wxFrame {
 
 class GalleryApp extends wx.wxApp {
     OnInit() {
-        new Gallery().Show();
+        const gallery = new Gallery();
+        gallery.Show();
+        gallery.Centre();
         return true;
     }
 }

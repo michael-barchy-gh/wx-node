@@ -43,6 +43,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `npm run example` | Small example. `node examples/gallery.js` shows more components, `node examples/drawing.js` custom drawing, `node examples/list.js` a long list, `node examples/messages.js` rows of automatic height |
 | `npm run kitchen-sink` | Every component and feature, one page per theme in `examples/kitchen-sink/pages/` |
 | `npm run prebuild` | Builds, then copies the binary to `prebuilds/` |
+| `node scripts/screenshot.js` | Makes the pictures of the README again, for the current platform. Add names, such as `list drawing`, to only make these. Do not type meanwhile: the windows take the focus. First run `npm install --no-save --ignore-scripts node-screenshots`: it is not in `package.json`, because npm would also install it with wx-node from GitHub. macOS asks to allow screen recording. On Linux, the pictures have no title bar, and were made in a container with Xvfb and `metacity`: `xfwm4` does not give the list of windows which the module needs |
 
 ## Structure
 
@@ -75,6 +76,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `src/drawing.cpp` | wxPaintDC, wxGraphicsContext, wxPen, wxBrush |
 | `src/webview.cpp` | wxHtmlWindow, wxWebView |
 | `src/menus.cpp`, `src/sizers.cpp`, `src/dialogs.cpp` | Menus, sizers, dialogs |
+| `scripts/screenshot.js` | Opens each example, and saves a picture of its window alone in `screenshots/windows`, `macos` or `linux` |
+| `scripts/publish-prebuilds.js`, `scripts/annotate-failures.js` | Used by the workflow: see Status |
 | `CMakeLists.txt` | Downloads wxWidgets, links it statically, disables the modules not used (`wxUSE_*`) |
 
 ### Object lifetime
@@ -100,10 +103,12 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | --- | --- |
 | Windows x64 | Builds, tests pass |
 | Linux x64 | Builds, tests pass in an Ubuntu 22.04 container with Xvfb. Not tried with wxWebView, Wayland or a real desktop |
-| macOS arm64 | Builds from source (arm64). Most tests pass; wxPaintDC::GetPixel and the kitchen sink integration test are platform-specific. No prebuilt binary yet |
+| macOS arm64 | Builds, most tests pass. `GetPixel` of wxPaintDC gives no colour there, so `test/drawing.test.js` does not check the pixels, and the test which opens the pages of the kitchen sink is skipped |
 
-- `.github/workflows/prebuild.yml` builds on Windows and Linux. The tests pass on both. `scripts/annotate-failures.js` shows the failures on the page of the run. It runs again alone each file which stopped, and names the function which crashed, thanks to the `/MAP` option of the linker. `NO_AT_BRIDGE` hides a warning of GTK on the Linux machine, which has no accessibility service. macOS is enabled again since 2026-12-30 with `macos-latest` (ARM) in `os`
-- The job `publish` of this workflow commits the binaries of `main` to `prebuilds/`, with `scripts/publish-prebuilds.js`, so that npm can install the module from GitHub. The build jobs empty this folder first, to only send their own binary. It waits for all the platforms, and only replaces a binary when its sources (`SOURCES` in the script) have changed, because each one adds megabytes to the history. A platform which fails loses its outdated binary. Pull before the next push. `prebuilds/` stays in `.gitignore`: never commit it by hand
+- `.github/workflows/prebuild.yml` builds on Windows and Linux. The tests pass on both. `scripts/annotate-failures.js` shows the failures on the page of the run. It runs again alone each file which stopped, and names the function which crashed, thanks to the `/MAP` option of the linker. `NO_AT_BRIDGE` hides a warning of GTK on the Linux machine, which has no accessibility service. macOS is disabled, because GitHub lacked macOS machines on 2026-12-30: add `macos-latest` (ARM) to `os` to enable it
+- The job `publish` of this workflow commits the binaries of `main` to `prebuilds/`, with `scripts/publish-prebuilds.js`, so that npm can install the module from GitHub. The build jobs empty this folder first, to only send their own binary. It waits for all the platforms, and only replaces a binary when its sources (`SOURCES` in the script) have changed, because each one adds megabytes to the history. A platform which fails loses its outdated binary. Pull before the next push. Never commit a Windows or Linux binary by hand: the script dates a binary from its last commit, and would believe that it is up to date
+- The macOS binary was built on a Mac and committed by hand. As macOS is not in the workflow, the job `publish` removes this binary at the next change of the sources: build and commit it again
+- The Windows and Linux binaries committed by `9f8f76f` are older than their sources: `GetWindowStyleFlag` and `SetWindowStyleFlag` are missing. The next change of the sources replaces them
 - On Windows, wxGraphicsContext uses Direct2D: the default renderer of wxWidgets, GDI+, ignores `BeginLayer`. Its result reaches the wxDC when the context ends
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
 - On Windows, creating a control in a visible window repaints all the controls still at the same place, and new ones all start at (0, 0). Creating many is only fast before `Show()`, or between `Freeze()` and `Thaw()` on their parent, as `wxRecycledList` does
@@ -118,6 +123,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - On Linux, Pango gives letters wrong widths when the context is stretched, as with `Scale(2, 1)`: `DrawText()` in `src/drawing.cpp` measures them before the transformation
 - On Linux, `SetTransparent` only works before `Show()`
 - wxWidgets asserts if a window loses the mouse without handling it, or is destroyed while it has it: `CaptureFilter` handles both, and sends `wxEVT_MOUSE_CAPTURE_LOST` to JS a little later. It uses `wxMouseCapture::stack`, which wxWidgets does not declare in a header
+- On macOS, `ReleaseCaptured()` in `src/windows.cpp` releases the mouse before a window which has it is hidden or disabled
+- `wxDatePickerCtrl` sets the time of its dates to midnight, in `lib/controls.js`
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
 ## Mapping: NativeScript UI => wxWidgets
@@ -202,4 +209,6 @@ These apply to every component.
 
 ### Next
 
-1. First build on macOS
+1. Replace the outdated Windows and Linux binaries
+2. Check the drawing on macOS, where the first page of the kitchen sink lacks the background of the label "Colours" and the word "large", unlike on Windows
+3. Enable macOS in the workflow again

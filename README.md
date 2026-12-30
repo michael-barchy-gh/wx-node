@@ -2,6 +2,8 @@
 
 Node.js bindings for [wxWidgets](https://wxwidgets.org) 3.4: native desktop interfaces from JavaScript.
 
+## Example
+
 ```js
 const wx = require('wx-node');
 
@@ -48,7 +50,7 @@ Early version.
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Builds, tests pass |
-| macOS arm64 | Builds from source, tests mostly pass, no prebuilt binary |
+| macOS arm64 | Builds, most tests pass. Drawing is hardly tested |
 | Linux x64 (GTK 3) | Builds, tests pass on Ubuntu 22.04, without `wxWebView` |
 
 ## What is available
@@ -221,3 +223,14 @@ npm test
 
 The first build downloads and compiles wxWidgets, which is linked statically. `npm run prebuild` also
 copies the binary to `prebuilds/`.
+
+## Screenshots
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Small example | <img src="screenshots/windows/main.png" alt="Small example on Windows" width="260"> | <img src="screenshots/macos/main.png" alt="Small example on macOS" width="260"> | <img src="screenshots/linux/main.png" alt="Small example on Linux" width="260"> |
+| Components | <img src="screenshots/windows/gallery.png" alt="Components on Windows" width="260"> | <img src="screenshots/macos/gallery.png" alt="Components on macOS" width="260"> | <img src="screenshots/linux/gallery.png" alt="Components on Linux" width="260"> |
+| Custom drawing | <img src="screenshots/windows/drawing.png" alt="Custom drawing on Windows" width="260"> | <img src="screenshots/macos/drawing.png" alt="Custom drawing on macOS" width="260"> | <img src="screenshots/linux/drawing.png" alt="Custom drawing on Linux" width="260"> |
+| Long list | <img src="screenshots/windows/list.png" alt="Long list on Windows" width="260"> | <img src="screenshots/macos/list.png" alt="Long list on macOS" width="260"> | <img src="screenshots/linux/list.png" alt="Long list on Linux" width="260"> |
+| Rows of automatic height | <img src="screenshots/windows/messages.png" alt="Rows of automatic height on Windows" width="260"> | <img src="screenshots/macos/messages.png" alt="Rows of automatic height on macOS" width="260"> | <img src="screenshots/linux/messages.png" alt="Rows of automatic height on Linux" width="260"> |
+| Kitchen sink | <img src="screenshots/windows/kitchen-sink.png" alt="Kitchen sink on Windows" width="260"> | <img src="screenshots/macos/kitchen-sink.png" alt="Kitchen sink on macOS" width="260"> | <img src="screenshots/linux/kitchen-sink.png" alt="Kitchen sink on Linux" width="260"> |
