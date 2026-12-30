@@ -1,5 +1,17 @@
 #include "common.h"
 
+wxShowEffect EffectArg(Args a, size_t i, bool isTopLevel) {
+    const int effect = IntArg(a, i);
+    if (wxSHOW_EFFECT_NONE > effect || wxSHOW_EFFECT_MAX <= effect)
+        throw Napi::RangeError::New(a.Env(), "The effect must be a wxSHOW_EFFECT_ constant");
+#ifdef __WXMSW__
+    if (wxSHOW_EFFECT_BLEND == effect && !isTopLevel) return wxSHOW_EFFECT_NONE;
+#else
+    wxUnusedVar(isTopLevel);
+#endif
+    return static_cast<wxShowEffect>(effect);
+}
+
 void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_new", [](Args a) {
         return wxWindows.Add(
@@ -104,10 +116,12 @@ void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_ScreenToClient", [](Args a) { return Win<wxWindow>(a)->ScreenToClient(PointArg(a, 1)); });
     // (effect, timeout): a wxSHOW_EFFECT_* constant
     Def(exports, "wxWindow_ShowWithEffect", [](Args a) {
-        return Win<wxWindow>(a)->ShowWithEffect(static_cast<wxShowEffect>(IntArg(a, 1)), IntArg(a, 2, 0));
+        auto* window = Win<wxWindow>(a);
+        return window->ShowWithEffect(EffectArg(a, 1, window->IsTopLevel()), IntArg(a, 2, 0));
     });
     Def(exports, "wxWindow_HideWithEffect", [](Args a) {
-        return Win<wxWindow>(a)->HideWithEffect(static_cast<wxShowEffect>(IntArg(a, 1)), IntArg(a, 2, 0));
+        auto* window = Win<wxWindow>(a);
+        return window->HideWithEffect(EffectArg(a, 1, window->IsTopLevel()), IntArg(a, 2, 0));
     });
     // (mask): the wxTOUCH_* gestures to receive
     Def(exports, "wxWindow_EnableTouchEvents",

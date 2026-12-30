@@ -101,8 +101,8 @@ void InitBooks(Napi::Object exports) {
     // (showEffect, hideEffect, timeout)
     Def(exports, "wxSimplebook_SetEffects", [](Args a) {
         auto* book = SimplebookArg(a);
-        const auto show = static_cast<wxShowEffect>(IntArg(a, 1));
-        book->SetEffects(show, static_cast<wxShowEffect>(IntArg(a, 2, show)));
+        const auto show = EffectArg(a, 1, false);
+        book->SetEffects(show, Has(a, 2) ? EffectArg(a, 2, false) : show);
         book->SetEffectTimeout(IntArg(a, 3, 0));
     });
 

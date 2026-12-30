@@ -101,7 +101,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
 - On Windows, creating a control in a visible window repaints all the controls still at the same place, and new ones all start at (0, 0). Creating many is only fast before `Show()`, or between `Freeze()` and `Thaw()` on their parent, as `wxRecycledList` does
 - On Windows, `/DELAYLOAD:NODE.EXE` lets the addon load in an executable with another name. cmake-js only sets it for `SHARED` libraries, and ours is a `MODULE`
-- On Windows, `wxSHOW_EFFECT_BLEND` fails on child windows, including the pages of a wxSimplebook: they are not shown nor hidden correctly. It works on top level windows
+- On Windows, `wxSHOW_EFFECT_BLEND` fails on child windows, including the pages of a wxSimplebook, and leaves them half shown. `EffectArg()` replaces it with no effect for them
 - On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
 - On Linux, `StaticText` in `src/controls.cpp` gives wrapped texts the best size they have on Windows
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load

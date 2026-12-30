@@ -59,6 +59,7 @@ function buildSimplebook(page) {
         Slide: turn(wx.wxSHOW_EFFECT_SLIDE_TO_LEFT),
         Roll: turn(wx.wxSHOW_EFFECT_ROLL_TO_BOTTOM),
         Expand: turn(wx.wxSHOW_EFFECT_EXPAND),
+        'Blend, except on Windows': turn(wx.wxSHOW_EFFECT_BLEND),
     });
 }
 

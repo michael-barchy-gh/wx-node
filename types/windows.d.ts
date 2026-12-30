@@ -44,7 +44,10 @@ export class wxWindow extends wxObject {
     Show(show?: boolean): boolean;
     Hide(): boolean;
     IsShown(): boolean;
-    /** Takes a wxSHOW_EFFECT_ constant, and a duration in milliseconds. */
+    /**
+     * Takes a wxSHOW_EFFECT_ constant, and a duration in milliseconds.
+     * On Windows, wxSHOW_EFFECT_BLEND only works on top level windows: others have no effect.
+     */
     ShowWithEffect(effect: number, timeout?: number): boolean;
     HideWithEffect(effect: number, timeout?: number): boolean;
     Enable(enable?: boolean): boolean;

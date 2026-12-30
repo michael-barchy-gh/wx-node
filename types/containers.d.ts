@@ -62,6 +62,6 @@ export class wxNotebook extends wxBookCtrlBase {
 /** A book without tabs. */
 export class wxSimplebook extends wxBookCtrlBase {
     constructor(parent: wxWindow, id?: number | null, pos?: PointLike, size?: SizeLike, style?: number);
-    /** Takes wxSHOW_EFFECT_ constants, and a duration in milliseconds. */
+    /** Takes wxSHOW_EFFECT_ constants, and a duration in milliseconds. No wxSHOW_EFFECT_BLEND on Windows. */
     SetEffects(showEffect: number, hideEffect?: number, timeout?: number): void;
 }

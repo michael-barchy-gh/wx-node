@@ -194,6 +194,9 @@ void InitContainers(Napi::Object exports);
 void InitImages(Napi::Object exports);
 void InitDrawing(Napi::Object exports);
 
+// A wxSHOW_EFFECT_* constant for this window. Windows can only blend top level windows: others get no effect
+wxShowEffect EffectArg(Args a, size_t i, bool isTopLevel);
+
 // Owns what a wxEVT_PAINT handler creates to paint: all of it ends with the handler.
 // Without any wxPaintDC, Windows would send the event again for ever, so there is always one.
 class PaintScope {
