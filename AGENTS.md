@@ -90,10 +90,13 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Builds, tests pass |
-| macOS, Linux | Never built. `.github/workflows/prebuild.yml` has not been checked |
+| Linux x64 | Builds, tests pass in an Ubuntu 22.04 container with Xvfb. Not tried with wxWebView, Wayland or a real desktop |
+| macOS | Never built |
 
+- `.github/workflows/prebuild.yml` has never run
 - On Windows, wxGraphicsContext uses Direct2D: the default renderer of wxWidgets, GDI+, ignores `BeginLayer`. Its result reaches the wxDC when the context ends
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
+- On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
 ## Mapping: NativeScript UI => wxWidgets
@@ -178,5 +181,5 @@ These apply to every component.
 
 ### Next
 
-1. First builds on macOS and Linux
+1. First build on macOS
 2. Automatic row heights for `wxRecycledList`

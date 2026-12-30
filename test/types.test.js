@@ -30,6 +30,8 @@ function declaredClasses() {
     return classes;
 }
 
+const withWebView = Boolean(wx.native.wxWebView_new);
+
 const isClass = (value) => 'function' === typeof value && /^class/.test(Function.prototype.toString.call(value));
 
 test('the types compile, and check what they should', { timeout: 60000 }, async () => {
@@ -46,7 +48,8 @@ test('the types compile, and check what they should', { timeout: 60000 }, async 
 
 test('all the exports are declared, and exist', () => {
     const declared = [...source.matchAll(/^export (?:const|class|function) (\w+)/gm)].map((match) => match[1]);
-    assert.deepEqual(declared.sort(), Object.keys(wx).sort());
+    const expected = declared.filter((name) => withWebView || !name.startsWith('wxEVT_WEBVIEW_'));
+    assert.deepEqual(expected.sort(), Object.keys(wx).sort());
 });
 
 test('all the methods are declared, and exist', () => {
@@ -55,7 +58,7 @@ test('all the methods are declared, and exist', () => {
     const missing = [];
     const unknown = [];
     for (const [name, cls] of Object.entries(wx)) {
-        if (!isClass(cls)) continue;
+        if (!isClass(cls) || ('wxWebView' === name && !withWebView)) continue;
         const declared = new Set('wxEvent' === name ? eventMethods : []);
         for (let c = classes.get(name); c; c = classes.get(c.parent)) c.methods.forEach((m) => declared.add(m));
         const own = [...Object.getOwnPropertyNames(cls.prototype), ...Object.getOwnPropertyNames(cls)];

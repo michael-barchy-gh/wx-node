@@ -30,7 +30,7 @@ Early version, not published on npm.
 | --- | --- |
 | Windows x64 | Builds, tests pass |
 | macOS (arm64, x64) | Not tested yet |
-| Linux x64 (GTK 3) | Not tested yet |
+| Linux x64 (GTK 3) | Builds, tests pass on Ubuntu 22.04, without `wxWebView` |
 
 ## What is available
 

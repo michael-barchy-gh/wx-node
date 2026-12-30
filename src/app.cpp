@@ -40,7 +40,7 @@ public:
         wxStopWatch elapsed;
         while (!m_exitRequested && m_mainLoop->Pending()) {
             m_needsIdle = true;
-            if (!m_mainLoop->Dispatch()) m_exitRequested = true;
+            if (!DispatchEvent()) m_exitRequested = true;
             if (elapsed.Time() >= kPumpBudgetMs) break;
         }
         if (HasPendingEvents()) {
@@ -61,6 +61,16 @@ public:
     }
 
 private:
+    // Returns false if the system ends the loop. GTK always says so outside of gtk_main()
+    bool DispatchEvent() {
+        [[maybe_unused]] const bool running = m_mainLoop->Dispatch();
+#ifdef __WXGTK__
+        return true;
+#else
+        return running;
+#endif
+    }
+
     bool m_exitRequested = false;
     bool m_needsIdle = true;
     wxStopWatch m_sinceIdle;
