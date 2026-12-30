@@ -335,6 +335,14 @@ static void InitConstants(Napi::Object exports) {
     C(wxEXTEND_LAST_ON_EACH_LINE);
     C(wxREMOVE_LEADING_SPACES);
     C(wxWRAPSIZER_DEFAULT_FLAGS);
+    C(wxBG_STYLE_ERASE);
+    C(wxBG_STYLE_SYSTEM);
+    C(wxBG_STYLE_PAINT);
+    C(wxPENSTYLE_SOLID);
+    C(wxPENSTYLE_DOT);
+    C(wxPENSTYLE_LONG_DASH);
+    C(wxPENSTYLE_SHORT_DASH);
+    C(wxPENSTYLE_DOT_DASH);
 #undef C
 }
 
@@ -350,6 +358,7 @@ static Napi::Object Init(Napi::Env env, Napi::Object exports) {
     InitDialogs(exports);
     InitContainers(exports);
     InitImages(exports);
+    InitDrawing(exports);
     InitWebView(exports);
     return exports;
 }

@@ -47,6 +47,7 @@ add_library(${PROJECT_NAME} MODULE
     src/dialogs.cpp
     src/containers.cpp
     src/images.cpp
+    src/drawing.cpp
     src/webview.cpp
     ${CMAKE_JS_SRC}
 )

@@ -19,7 +19,7 @@ new MyApp().MainLoop();
 ```
 
 A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
-more components.
+more components, and [examples/drawing.js](examples/drawing.js) custom drawing.
 
 ## Status
 
@@ -45,6 +45,7 @@ Early version, not published on npm.
 - **Dialogs**: `wxMessageBox`, `wxMessageDialog`, `wxSingleChoiceDialog`, `wxTextEntryDialog`, `wxFileDialog`,
   `wxDirDialog`
 - **Fonts and images**: `wxFont`, `wxBitmap` (files, buffers and SVG)
+- **Drawing**: `wxPaintDC`, `wxAutoBufferedPaintDC`, `wxGraphicsContext`, `wxPen`, `wxBrush`
 
 These cover most of the components needed for a NativeScript desktop platform. The equivalent of each NativeScript
 component is listed in [AGENTS.md](AGENTS.md).
@@ -69,6 +70,26 @@ frame.Bind(wx.wxEVT_CLOSE_WINDOW, (event) => {
 ```
 
 As in wxWidgets, a handler that does not call `event.Skip()` replaces the default processing.
+
+### Drawing
+
+A `wxEVT_PAINT` handler can draw shapes, gradients, text and images:
+
+```js
+panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
+panel.Bind(wx.wxEVT_PAINT, () => {
+    const dc = new wx.wxAutoBufferedPaintDC(panel);
+    dc.SetBackground(new wx.wxBrush('white'));
+    dc.Clear();
+    const gc = wx.wxGraphicsContext.Create(dc);
+    gc.SetPen(new wx.wxPen('navy', 2));
+    gc.SetBrush(gc.CreateLinearGradientBrush(0, 0, 200, 0, [['skyblue', 0], ['white', 1]]));
+    gc.DrawRoundedRectangle(10, 10, 200, 80, 16);
+});
+```
+
+The DC and the context end with the handler, and cannot be used afterwards. `gc.Destroy()` ends the context
+earlier, to go back to the DC.
 
 ### Differences from wxWidgets
 

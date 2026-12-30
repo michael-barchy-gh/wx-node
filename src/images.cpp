@@ -9,12 +9,6 @@ namespace {
 ValueArray<wxBitmapBundle>& wxBitmaps = *new ValueArray<wxBitmapBundle>;
 ValueArray<wxFont>& wxFonts = *new ValueArray<wxFont>;
 
-const wxFont& FontArg(Args a, size_t i) {
-    const auto* font = Has(a, i) ? wxFonts.Get(a[i]) : nullptr;
-    if (!font) ThrowBadObject(a, i, "wxFont");
-    return *font;
-}
-
 wxImage LoadImage(Args a) {
     const wxLogNull noLog;
     wxImage image;
@@ -105,6 +99,12 @@ void InitFonts(Napi::Object exports) {
 }
 
 } // namespace
+
+const wxFont& FontArg(Args a, size_t i) {
+    const auto* font = Has(a, i) ? wxFonts.Get(a[i]) : nullptr;
+    if (!font) ThrowBadObject(a, i, "wxFont");
+    return *font;
+}
 
 const wxBitmapBundle& BitmapFromJs(Napi::Env env, Napi::Value value) {
     const auto* bitmap = wxBitmaps.Get(value);

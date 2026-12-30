@@ -39,7 +39,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `npm run build` | Builds `build/Release/wx_node.node`. The first build also compiles wxWidgets |
 | `npm run build -- --target wx_node` | Rebuilds the addon |
 | `npm test` | Opens windows, so it needs a display |
-| `npm run example` | Small example. `node examples/gallery.js` shows more components |
+| `npm run example` | Small example. `node examples/gallery.js` shows more components, `node examples/drawing.js` custom drawing |
 | `npm run prebuild` | Builds, then copies the binary to `prebuilds/` |
 
 ## Structure
@@ -55,6 +55,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `src/containers.cpp` | Books, wxScrolledWindow, wxSplitterWindow, wxToolBar |
 | `src/controls.cpp` | Controls and pickers |
 | `src/images.cpp` | wxBitmap, wxStaticBitmap, wxFont |
+| `src/drawing.cpp` | wxPaintDC, wxGraphicsContext, wxPen, wxBrush |
 | `src/webview.cpp` | wxHtmlWindow, wxWebView |
 | `src/menus.cpp`, `src/sizers.cpp`, `src/dialogs.cpp` | Menus, sizers, dialogs |
 | `CMakeLists.txt` | Downloads wxWidgets, links it statically, disables the modules not used (`wxUSE_*`) |
@@ -63,7 +64,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 
 - `ObjectArray` (windows, menus): emptied by wxWidgets when it destroys the object. An index is never reused
 - Sizers: emptied by their destructor. A sizer has one owner, a window or another sizer
-- `ValueArray` (fonts, bitmaps): copied by wxWidgets, removed when JS collects the object
+- `ValueArray` (fonts, bitmaps, pens, brushes, paths): copied by wxWidgets, removed when JS collects the object
+- `PaintScope` (wxPaintDC, wxGraphicsContext): deleted when the `wxEVT_PAINT` handler that made them returns
 
 ### Adding a widget
 
@@ -79,6 +81,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | Windows x64 | Builds, tests pass |
 | macOS, Linux | Never built. `.github/workflows/prebuild.yml` has not been checked |
 
+- On Windows, wxGraphicsContext uses Direct2D: the default renderer of wxWidgets, GDI+, ignores `BeginLayer`. Its result reaches the wxDC when the context ends
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
 ## Mapping: NativeScript UI => wxWidgets
@@ -152,9 +155,10 @@ These apply to every component.
 | --- | --- | --- | --- |
 | Font properties | wxFont, `SetFont` | Yes | Font files: `wxFont.AddPrivateFont` |
 | `color`, `backgroundColor` | `SetForegroundColour`, `SetBackgroundColour` | Yes | CSS strings |
-| `opacity` | `SetTransparent` | Yes | Often limited to top level windows |
+| `opacity` | `SetTransparent`, `BeginLayer` | Yes | `SetTransparent` is often limited to top level windows, `BeginLayer` to custom drawing |
 | FormattedString, Span | `SetLabelMarkup` | Yes | Labels and buttons |
-| Borders, gradients, shadows | wxPaintDC, wxGraphicsContext | No | |
+| Borders, radius, gradients | wxPaintDC, wxGraphicsContext | Yes | On a wxPanel, not on native controls |
+| Shadows | wxGraphicsContext | Yes | No blur: draw several translucent shapes, as in `examples/drawing.js` |
 | tap, doubleTap, touch, pan | wxMouseEvent | Yes | To be composed in JS |
 | longPress, pinch, rotation | wxGestureEvent, `EnableTouchEvents` | Yes | Not tested: needs a touch screen |
 | Page transitions | `wxSimplebook.SetEffects` | Yes | Not tested visually |
@@ -162,7 +166,6 @@ These apply to every component.
 
 ### Next
 
-1. Custom drawing: borders, gradients, rounded corners
-2. Row recycling for ListView
-3. TypeScript definitions
-4. First builds on macOS and Linux
+1. Row recycling for ListView
+2. TypeScript definitions
+3. First builds on macOS and Linux

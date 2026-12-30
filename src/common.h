@@ -121,6 +121,7 @@ T* Win(Args a, size_t i = 0) {
 
 inline wxWindow* WinOrNull(Args a, size_t i) { return Has(a, i) ? Win<wxWindow>(a, i) : nullptr; }
 
+const wxFont& FontArg(Args a, size_t i);
 const wxBitmapBundle& BitmapFromJs(Napi::Env env, Napi::Value value);
 
 wxMenu* MenuArg(Args a, size_t i = 0);
@@ -188,4 +189,26 @@ void InitSizers(Napi::Object exports);
 void InitDialogs(Napi::Object exports);
 void InitContainers(Napi::Object exports);
 void InitImages(Napi::Object exports);
+void InitDrawing(Napi::Object exports);
+
+// Owns what a wxEVT_PAINT handler creates to paint: all of it ends with the handler.
+// Without any wxPaintDC, Windows would send the event again for ever, so there is always one.
+class PaintScope {
+public:
+    struct Objects;
+
+    explicit PaintScope(wxEvent& event);
+    ~PaintScope();
+    PaintScope(const PaintScope&) = delete;
+    PaintScope& operator=(const PaintScope&) = delete;
+
+    wxWindow* GetWindow() const { return m_window; }
+    Objects& GetObjects() const { return *m_objects; }
+
+private:
+    wxEvent& m_event;
+    wxWindow* m_window;
+    PaintScope* m_outer;
+    std::unique_ptr<Objects> m_objects;
+};
 void InitWebView(Napi::Object exports);

@@ -245,6 +245,48 @@ class wxBitmap extends wxObject {
     }
 }
 
+class wxPen extends wxObject {
+    constructor(...args) {
+        super(native.wxPen_new(...args));
+        released.register(this, { remove: native.wxPen_delete, id: this.id });
+    }
+}
+
+class wxBrush extends wxObject {
+    constructor(colour) {
+        super(native.wxBrush_new(colour));
+        released.register(this, { remove: native.wxBrush_delete, id: this.id });
+    }
+}
+
+class wxGraphicsBrush extends wxObject {}
+class wxGraphicsPath extends wxObject {}
+
+class wxDC extends wxObject {
+    constructor(...args) {
+        super(create(new.target, args));
+    }
+}
+
+/** Paints a window. Only in its wxEVT_PAINT handler, and usable until the handler returns. */
+class wxPaintDC extends wxDC {}
+
+/** Like wxPaintDC, without flicker. Needs SetBackgroundStyle(wxBG_STYLE_PAINT). */
+class wxAutoBufferedPaintDC extends wxPaintDC {}
+
+class wxGraphicsContext extends wxObject {
+    /** Usable as long as the wxDC. */
+    static Create(dc) {
+        return new wxGraphicsContext(native.wxGraphicsContext_Create(unwrap(dc)));
+    }
+
+    /** Takes a wxBrush, a gradient brush, or null for none. */
+    SetBrush(brush) {
+        if (brush instanceof wxGraphicsBrush) native.wxGraphicsContext_SetGraphicsBrush(this.id, brush.id);
+        else native.wxGraphicsContext_SetPlainBrush(this.id, unwrap(brush));
+    }
+}
+
 class wxMenu extends wxObject {
     constructor(title) {
         super(native.wxMenu_new(title));
@@ -405,6 +447,14 @@ const classes = {
     wxWebView,
     wxFont,
     wxBitmap,
+    wxPen,
+    wxBrush,
+    wxGraphicsBrush,
+    wxGraphicsPath,
+    wxGraphicsContext,
+    wxDC,
+    wxPaintDC,
+    wxAutoBufferedPaintDC,
     wxWrapSizer,
     wxGridBagSizer,
     wxWindow,
@@ -474,6 +524,13 @@ function wrapValue(cls, id, remove) {
     return value;
 }
 
+const returnsValue = {
+    wxWindow_GetFont: wxFont,
+    wxGraphicsContext_CreatePath: wxGraphicsPath,
+    wxGraphicsContext_CreateLinearGradientBrush: wxGraphicsBrush,
+    wxGraphicsContext_CreateRadialGradientBrush: wxGraphicsBrush,
+};
+
 const returnsWindow = new Set([
     'wxWindow_GetParent',
     'wxWindow_FindWindow',
@@ -493,13 +550,16 @@ for (const [name, value] of Object.entries(native)) {
         'function' !== typeof value ||
         !cls ||
         wxApp === cls ||
-        ['new', 'delete', 'FromSVG', 'AddPrivateFont'].includes(method)
+        ['new', 'delete', 'FromSVG', 'AddPrivateFont', 'Create', 'SetPlainBrush', 'SetGraphicsBrush'].includes(method)
     )
         continue;
     if (Object.hasOwn(cls.prototype, method)) continue;
     let wrapResult = (result) => result;
     if (returnsWindow.has(name)) wrapResult = wrapWindow;
-    if ('wxWindow_GetFont' === name) wrapResult = (id) => wrapValue(wxFont, id, native.wxFont_delete);
+    if (returnsValue[name]) {
+        const valueClass = returnsValue[name];
+        wrapResult = (id) => wrapValue(valueClass, id, native[`${valueClass.name}_delete`]);
+    }
     Object.defineProperty(cls.prototype, method, {
         value(...args) {
             return wrapResult(value(this.id, ...args.map(unwrap)));

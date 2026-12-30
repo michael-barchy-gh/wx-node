@@ -103,6 +103,7 @@ void CallHandler(Napi::FunctionReference& handler, wxEvent& event) {
     const Napi::HandleScope scope(env);
     g_callbackDepth++;
     try {
+        const PaintScope paintScope(event);
         const auto data = EventToJs(env, event);
         handler.Call({data});
         if (data.Get("skipped").ToBoolean()) event.Skip();
@@ -166,6 +167,7 @@ void InitEvents(Napi::Object exports) {
     E(wxEVT_ENTER_WINDOW);
     E(wxEVT_LEAVE_WINDOW);
     E(wxEVT_IDLE);
+    E(wxEVT_PAINT);
     E(wxEVT_SEARCH);
     E(wxEVT_SEARCH_CANCEL);
     E(wxEVT_DATE_CHANGED);
