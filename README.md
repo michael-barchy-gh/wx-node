@@ -1,0 +1,106 @@
+# wx-node
+
+Node.js bindings for [wxWidgets](https://wxwidgets.org) 3.4: native desktop interfaces from JavaScript.
+
+```js
+const wx = require('wx-node');
+
+class MyApp extends wx.wxApp {
+    OnInit() {
+        const frame = new wx.wxFrame(null, wx.wxID_ANY, 'Hello');
+        const button = new wx.wxButton(frame, wx.wxID_ANY, 'Click me');
+        button.Bind(wx.wxEVT_BUTTON, () => wx.wxMessageBox('Hello from Node'));
+        frame.Show();
+        return true;
+    }
+}
+
+new MyApp().MainLoop();
+```
+
+A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`.
+
+## Status
+
+Early version, not published on npm.
+
+| Platform | Status |
+| --- | --- |
+| Windows x64 | Builds, tests pass |
+| macOS (arm64, x64) | Not tested yet |
+| Linux x64 (GTK 3) | Not tested yet |
+
+## What is available
+
+- **Windows**: `wxFrame`, `wxDialog`, `wxPanel`, `wxNotebook`, `wxStatusBar`
+- **Controls**: `wxButton`, `wxToggleButton`, `wxStaticText`, `wxStaticBox`, `wxStaticLine`, `wxTextCtrl`,
+  `wxCheckBox`, `wxRadioButton`, `wxRadioBox`, `wxChoice`, `wxListBox`, `wxComboBox`, `wxSlider`,
+  `wxGauge`, `wxSpinCtrl`
+- **Menus**: `wxMenuBar`, `wxMenu`
+- **Sizers**: `wxBoxSizer`, `wxStaticBoxSizer`, `wxGridSizer`, `wxFlexGridSizer`
+- **Dialogs**: `wxMessageBox`, `wxFileDialog`, `wxDirDialog`, `wxTextEntryDialog`
+
+The next goal is to cover the components needed for a NativeScript desktop platform. The mapping between
+wxWidgets and NativeScript, with what is missing, is in [AGENTS.md](AGENTS.md).
+
+## Usage
+
+Constructors take the same arguments, in the same order, as in the
+[wxWidgets documentation](https://docs.wxwidgets.org/stable/), and methods keep their names.
+
+```js
+const sizer = new wx.wxBoxSizer(wx.wxVERTICAL);
+sizer.Add(button, 0, wx.wxEXPAND | wx.wxALL, 8);
+frame.SetSizer(sizer);
+
+frame.Bind(wx.wxEVT_CLOSE_WINDOW, (event) => {
+    if (saved) {
+        event.Skip();
+    } else {
+        event.Veto();
+    }
+});
+```
+
+As in wxWidgets, a handler that does not call `event.Skip()` replaces the default processing.
+
+### Differences from wxWidgets
+
+- `MainLoop()` returns at once, with a promise for the end of the loop. The interface runs on Node's main
+  thread, between Node's own events, so timers, promises and I/O keep working.
+- While `ShowModal()`, `wxMessageBox()` or an open menu is waiting for the user, Node's timers and I/O
+  wait too. On Windows, this also happens while a window is being moved or resized.
+- Positions are `[x, y]` or `{ x, y }`, sizes `[w, h]` or `{ width, height }`, and colours are strings.
+- Using a destroyed object, or one of the wrong class, throws an error.
+- An error thrown in an event handler is an uncaught exception, as elsewhere in Node.
+
+### Functions without classes
+
+The C++ addon keeps its objects in arrays and gives JavaScript their index. The classes are a layer over
+these functions, which are available in `wx.native`:
+
+```js
+const id = wx.native.wxFrame_new(null, wx.wxID_ANY, 'Hello');
+wx.native.wxTopLevelWindow_SetTitle(id, 'New title');
+```
+
+## Building from source
+
+Requirements:
+
+- Node.js 18.17 or later
+- CMake 3.24 or later and a C++17 compiler. On Windows, the Visual Studio Build Tools include both
+- On Linux, GTK 3 (`libgtk-3-dev`)
+
+```sh
+npm install --ignore-scripts
+npm run build
+npm test
+```
+
+The first build downloads and compiles wxWidgets, which is linked statically. `npm run prebuild` also
+copies the binary to `prebuilds/`.
+
+When the module is installed as a dependency, it uses the prebuilt binary for the platform, or builds from
+source if there is none. npm 12 blocks install scripts by default: if it has to build, allow it with
+`npm install-scripts approve wx-node`.

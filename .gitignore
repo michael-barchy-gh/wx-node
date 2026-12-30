@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+prebuilds/
+*.tgz
+
+# Logs
+*.log
+
+# Local environment
+.env
+.env.*
+
+# Editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.vs/
+
+# Operating systems
+.DS_Store
+Thumbs.db

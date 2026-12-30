@@ -1,0 +1,36 @@
+{
+  "name": "wx-node",
+  "version": "0.1.0",
+  "description": "Node.js bindings for wxWidgets 3.4 (Windows, macOS, Linux)",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "binding-options.js",
+    "CMakeLists.txt",
+    "src",
+    "scripts",
+    "prebuilds"
+  ],
+  "scripts": {
+    "install": "pkg-prebuilds-verify ./binding-options.js || node scripts/build.js",
+    "build": "node scripts/build.js",
+    "prebuild": "node scripts/build.js && pkg-prebuilds-copy --baseDir build/Release --source wx_node.node --name=wx_node --strip --napi_version=8",
+    "test": "node --test test/*.test.js",
+    "example": "node examples/hello.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "binary": {
+    "napi_versions": [
+      8
+    ]
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "cmake-js": "^9.0.0",
+    "node-addon-api": "^8.9.2",
+    "pkg-prebuilds": "^1.1.0"
+  }
+}
