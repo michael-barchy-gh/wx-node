@@ -38,6 +38,7 @@ FetchContent_MakeAvailable(wxWidgets)
 
 add_library(${PROJECT_NAME} MODULE
     src/main.cpp
+    src/constants.cpp
     src/app.cpp
     src/events.cpp
     src/windows.cpp

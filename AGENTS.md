@@ -10,7 +10,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 
 - Stay close to the wxWidgets API (names, argument order, constants), without replicating it exactly
 - C++ keeps the objects in arrays and returns their index to JS as an `id`, never an object. `new wxWindow` adds an entry to the `wxWindows` array
-- `index.js` adds the object oriented syntax (`new wxWindow(...)`) on top of these ids
+- `index.js` and `lib/` add the object oriented syntax (`new wxWindow(...)`) on top of these ids
 - The main UI loop runs on the main thread of Node, without blocking timers, promises and I/O
 - A wrong call from JS throws an error. It must never crash the process or show a wxWidgets assertion
 
@@ -26,6 +26,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - 4 space indentation
 - Yoda conditions: `0 === count`, `nullptr == window`
 - No comments in code, except to describe a function or its parameters
+- Try to limit file size to 400 to 600 lignes (use separate files otherwise)
 
 ## Documentation
 
@@ -46,10 +47,17 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 
 | File | Content |
 | --- | --- |
-| `index.js` | Classes. A native function named `wxClass_Method` becomes a method of `wxClass` |
+| `index.js` | Assembles the module from `lib/` |
+| `lib/native.js` | Loads the addon |
+| `lib/core.js` | wxObject, the JS objects by id, creation and release |
+| `lib/methods.js` | Makes each native function named `wxClass_Method` a method of `wxClass` |
+| `lib/app.js`, `lib/events.js` | wxApp and its main loop, wxEvent |
+| `lib/windows.js`, `lib/dialogs.js`, `lib/controls.js` | Classes of windows, dialogs, controls |
+| `lib/graphics.js`, `lib/menus.js`, `lib/sizers.js` | Classes of fonts, images and drawing, menus, sizers |
 | `src/common.h` | Object arrays, `Def()`, conversions between C++ and JS |
-| `src/main.cpp` | Entry point, argument helpers, constants |
-| `src/app.cpp` | wxApp and the main loop: `wxApp_Pump()` handles the waiting events, called by a timer in `index.js` |
+| `src/main.cpp` | Entry point, argument helpers |
+| `src/constants.cpp` | Constants |
+| `src/app.cpp` | wxApp and the main loop: `wxApp_Pump()` handles the waiting events, called by a timer in `lib/app.js` |
 | `src/events.cpp` | `Bind`, event types, event data sent to JS |
 | `src/windows.cpp` | wxWindow, wxFrame, wxPanel, wxStatusBar |
 | `src/containers.cpp` | Books, wxScrolledWindow, wxSplitterWindow, wxToolBar |
@@ -70,8 +78,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 ### Adding a widget
 
 1. C++: `Def(exports, "wxClass_new", ...)`, then one `Def` per method. Check every argument that wxWidgets would only assert on
-2. `index.js`: the class, and its entry in `classes`. A method returning a window also goes in `returnsWindow`
-3. `src/events.cpp`: its event types and their data. `src/main.cpp`: its constants
+2. `lib/`: the class, exported by its file. A method returning a window also goes in `returnsWindow`, in `lib/methods.js`
+3. `src/events.cpp`: its event types and their data. `src/constants.cpp`: its constants
 4. A test in `test/`, then the mapping below and README.md
 
 ## Status

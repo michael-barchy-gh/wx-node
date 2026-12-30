@@ -180,6 +180,7 @@ void Def(Napi::Object exports, const std::string& name, F f, bool needsApp = tru
     );
 }
 
+void InitConstants(Napi::Object exports);
 void InitApp(Napi::Object exports);
 void InitEvents(Napi::Object exports);
 void InitWindows(Napi::Object exports);
