@@ -18,7 +18,8 @@ class MyApp extends wx.wxApp {
 new MyApp().MainLoop();
 ```
 
-A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`.
+A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
+more components.
 
 ## Status
 
@@ -32,16 +33,21 @@ Early version, not published on npm.
 
 ## What is available
 
-- **Windows**: `wxFrame`, `wxDialog`, `wxPanel`, `wxNotebook`, `wxStatusBar`
-- **Controls**: `wxButton`, `wxToggleButton`, `wxStaticText`, `wxStaticBox`, `wxStaticLine`, `wxTextCtrl`,
-  `wxCheckBox`, `wxRadioButton`, `wxRadioBox`, `wxChoice`, `wxListBox`, `wxComboBox`, `wxSlider`,
-  `wxGauge`, `wxSpinCtrl`
+- **Windows**: `wxFrame`, `wxDialog`, `wxPanel`, `wxScrolledWindow`, `wxSplitterWindow`, `wxNotebook`,
+  `wxSimplebook`, `wxToolBar`, `wxStatusBar`
+- **Controls**: `wxButton`, `wxToggleButton`, `wxStaticText`, `wxStaticBox`, `wxStaticLine`, `wxStaticBitmap`,
+  `wxTextCtrl`, `wxSearchCtrl`, `wxCheckBox`, `wxRadioButton`, `wxRadioBox`, `wxChoice`, `wxListBox`,
+  `wxComboBox`, `wxSlider`, `wxGauge`, `wxSpinCtrl`, `wxActivityIndicator`, `wxDatePickerCtrl`,
+  `wxTimePickerCtrl`
+- **Web**: `wxHtmlWindow`, `wxWebView` (off by default on Linux)
 - **Menus**: `wxMenuBar`, `wxMenu`
-- **Sizers**: `wxBoxSizer`, `wxStaticBoxSizer`, `wxGridSizer`, `wxFlexGridSizer`
-- **Dialogs**: `wxMessageBox`, `wxFileDialog`, `wxDirDialog`, `wxTextEntryDialog`
+- **Sizers**: `wxBoxSizer`, `wxStaticBoxSizer`, `wxGridSizer`, `wxFlexGridSizer`, `wxGridBagSizer`, `wxWrapSizer`
+- **Dialogs**: `wxMessageBox`, `wxMessageDialog`, `wxSingleChoiceDialog`, `wxTextEntryDialog`, `wxFileDialog`,
+  `wxDirDialog`
+- **Fonts and images**: `wxFont`, `wxBitmap` (files, buffers and SVG)
 
-The next goal is to cover the components needed for a NativeScript desktop platform. The mapping between
-wxWidgets and NativeScript, with what is missing, is in [AGENTS.md](AGENTS.md).
+These cover most of the components needed for a NativeScript desktop platform. The equivalent of each NativeScript
+component is listed in [AGENTS.md](AGENTS.md).
 
 ## Usage
 
@@ -70,6 +76,10 @@ As in wxWidgets, a handler that does not call `event.Skip()` replaces the defaul
   thread, between Node's own events, so timers, promises and I/O keep working.
 - While `ShowModal()`, `wxMessageBox()` or an open menu is waiting for the user, Node's timers and I/O
   wait too. On Windows, this also happens while a window is being moved or resized.
+- `dialog.ShowModalAsync()` is an addition: it returns a promise for the return code, and Node keeps running. It is
+  not available for the native dialogs (files, folders, messages).
+- `wxWebView.RunScriptAsync()` returns a promise for the result, as a string.
+- Dates are JavaScript `Date` objects.
 - Positions are `[x, y]` or `{ x, y }`, sizes `[w, h]` or `{ width, height }`, and colours are strings.
 - Using a destroyed object, or one of the wrong class, throws an error.
 - An error thrown in an event handler is an uncaught exception, as elsewhere in Node.
@@ -90,7 +100,7 @@ Requirements:
 
 - Node.js 18.17 or later
 - CMake 3.24 or later and a C++17 compiler. On Windows, the Visual Studio Build Tools include both
-- On Linux, GTK 3 (`libgtk-3-dev`)
+- On Linux, GTK 3 (`libgtk-3-dev`). For `wxWebView`, also WebKitGTK and the CMake option `WX_NODE_WEBVIEW`
 
 ```sh
 npm install --ignore-scripts

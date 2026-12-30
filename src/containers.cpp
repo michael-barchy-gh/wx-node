@@ -1,0 +1,215 @@
+#include "common.h"
+
+#include <wx/notebook.h>
+#include <wx/simplebook.h>
+#include <wx/splitter.h>
+#include <wx/toolbar.h>
+
+namespace {
+
+int PageArg(Args a) {
+    const int page = IntArg(a, 1);
+    if (0 > page || static_cast<int>(Win<wxBookCtrlBase>(a)->GetPageCount()) <= page)
+        throw Napi::RangeError::New(a.Env(), "No such page");
+    return page;
+}
+
+wxWindow* PaneArg(Args a, size_t i) {
+    auto* pane = Win<wxWindow>(a, i);
+    if (Win<wxSplitterWindow>(a) != pane->GetParent())
+        throw Napi::Error::New(a.Env(), "The parent of a pane must be the wxSplitterWindow");
+    return pane;
+}
+
+template <bool vertical>
+bool Split(Args a) {
+    auto* splitter = Win<wxSplitterWindow>(a);
+    auto* first = PaneArg(a, 1);
+    auto* second = PaneArg(a, 2);
+    const int position = IntArg(a, 3, 0);
+    if (first == second) throw Napi::Error::New(a.Env(), "The two panes must be different");
+    if (splitter->IsSplit()) throw Napi::Error::New(a.Env(), "This wxSplitterWindow is already split");
+    return vertical ? splitter->SplitVertically(first, second, position)
+                    : splitter->SplitHorizontally(first, second, position);
+}
+
+int ToolArg(Args a) {
+    const int id = IntArg(a, 1);
+    if (!Win<wxToolBar>(a)->FindById(id)) throw Napi::RangeError::New(a.Env(), "No such tool");
+    return id;
+}
+
+wxSimplebook* SimplebookArg(Args a) {
+    auto* book = dynamic_cast<wxSimplebook*>(Win<wxWindow>(a));
+    if (!book) ThrowBadObject(a, 0, "wxSimplebook");
+    return book;
+}
+
+void InitBooks(Napi::Object exports) {
+    // (parent, id, pos, size, style)
+    Def(exports, "wxNotebook_new", [](Args a) {
+        return wxWindows.Add(
+            new wxNotebook(Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, 0))
+        );
+    });
+    // (parent, id, pos, size, style)
+    Def(exports, "wxSimplebook_new", [](Args a) {
+        return wxWindows.Add(
+            new wxSimplebook(Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, 0))
+        );
+    });
+    // (showEffect, hideEffect, timeout)
+    Def(exports, "wxSimplebook_SetEffects", [](Args a) {
+        auto* book = SimplebookArg(a);
+        const auto show = static_cast<wxShowEffect>(IntArg(a, 1));
+        book->SetEffects(show, static_cast<wxShowEffect>(IntArg(a, 2, show)));
+        book->SetEffectTimeout(IntArg(a, 3, 0));
+    });
+
+    // (page, text, select, imageIndex)
+    Def(exports, "wxBookCtrlBase_AddPage", [](Args a) {
+        auto* book = Win<wxBookCtrlBase>(a);
+        auto* page = Win<wxWindow>(a, 1);
+        if (book != page->GetParent()) throw Napi::Error::New(a.Env(), "The parent of a page must be the book");
+        if (wxNOT_FOUND != book->FindPage(page)) throw Napi::Error::New(a.Env(), "This page was already added");
+        return book->AddPage(page, StrArg(a, 2, ""), BoolArg(a, 3, false), IntArg(a, 4, wxBookCtrlBase::NO_IMAGE));
+    });
+    Def(exports, "wxBookCtrlBase_DeletePage", [](Args a) { return Win<wxBookCtrlBase>(a)->DeletePage(PageArg(a)); });
+    Def(exports, "wxBookCtrlBase_GetPage", [](Args a) { return Win<wxBookCtrlBase>(a)->GetPage(PageArg(a)); });
+    Def(exports, "wxBookCtrlBase_GetPageCount",
+        [](Args a) { return static_cast<int>(Win<wxBookCtrlBase>(a)->GetPageCount()); });
+    Def(exports, "wxBookCtrlBase_GetPageText", [](Args a) { return Win<wxBookCtrlBase>(a)->GetPageText(PageArg(a)); });
+    Def(exports, "wxBookCtrlBase_SetPageText",
+        [](Args a) { return Win<wxBookCtrlBase>(a)->SetPageText(PageArg(a), StrArg(a, 2)); });
+    Def(exports, "wxBookCtrlBase_GetSelection", [](Args a) { return Win<wxBookCtrlBase>(a)->GetSelection(); });
+    Def(exports, "wxBookCtrlBase_SetSelection",
+        [](Args a) { return Win<wxBookCtrlBase>(a)->SetSelection(PageArg(a)); });
+    // Like SetSelection, but without events
+    Def(exports, "wxBookCtrlBase_ChangeSelection",
+        [](Args a) { return Win<wxBookCtrlBase>(a)->ChangeSelection(PageArg(a)); });
+    // (array of wxBitmap)
+    Def(exports, "wxBookCtrlBase_SetImages", [](Args a) {
+        auto* book = Win<wxBookCtrlBase>(a);
+        if (2 > a.Length() || !a[1].IsArray()) throw Napi::TypeError::New(a.Env(), "Argument 2 must be an array");
+        const auto ids = a[1].As<Napi::Array>();
+        wxBookCtrlBase::Images images;
+        for (uint32_t i = 0; ids.Length() > i; i++) images.push_back(BitmapFromJs(a.Env(), ids[i]));
+        book->SetImages(images);
+    });
+    // (page, imageIndex)
+    Def(exports, "wxBookCtrlBase_SetPageImage", [](Args a) {
+        auto* book = Win<wxBookCtrlBase>(a);
+        const int page = PageArg(a);
+        const int image = IntArg(a, 2);
+        if (wxBookCtrlBase::NO_IMAGE != image && (0 > image || book->GetImageCount() <= image))
+            throw Napi::RangeError::New(a.Env(), "No such image: call SetImages() first");
+        return book->SetPageImage(page, image);
+    });
+}
+
+void InitScrolled(Napi::Object exports) {
+    // (parent, id, pos, size, style)
+    Def(exports, "wxScrolledWindow_new", [](Args a) {
+        return wxWindows.Add(new wxScrolledWindow(
+            Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, wxHSCROLL | wxVSCROLL)
+        ));
+    });
+    // (x, y): pixels per scroll step, 0 to disable a direction
+    Def(exports, "wxScrolledWindow_SetScrollRate",
+        [](Args a) { Win<wxScrolledWindow>(a)->SetScrollRate(IntArg(a, 1), IntArg(a, 2)); });
+    Def(exports, "wxScrolledWindow_SetVirtualSize",
+        [](Args a) { Win<wxScrolledWindow>(a)->SetVirtualSize(SizeArg(a, 1)); });
+    Def(exports, "wxScrolledWindow_GetVirtualSize", [](Args a) { return Win<wxScrolledWindow>(a)->GetVirtualSize(); });
+    Def(exports, "wxScrolledWindow_FitInside", [](Args a) { Win<wxScrolledWindow>(a)->FitInside(); });
+    // (position): in scroll steps
+    Def(exports, "wxScrolledWindow_Scroll", [](Args a) { Win<wxScrolledWindow>(a)->Scroll(PointArg(a, 1)); });
+    Def(exports, "wxScrolledWindow_GetViewStart", [](Args a) { return Win<wxScrolledWindow>(a)->GetViewStart(); });
+    // (horizontal, vertical): wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT or wxSHOW_SB_ALWAYS
+    Def(exports, "wxScrolledWindow_ShowScrollbars", [](Args a) {
+        Win<wxScrolledWindow>(a)->ShowScrollbars(
+            static_cast<wxScrollbarVisibility>(IntArg(a, 1)), static_cast<wxScrollbarVisibility>(IntArg(a, 2))
+        );
+    });
+}
+
+void InitSplitter(Napi::Object exports) {
+    // (parent, id, pos, size, style)
+    Def(exports, "wxSplitterWindow_new", [](Args a) {
+        return wxWindows.Add(new wxSplitterWindow(
+            Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, wxSP_3D)
+        ));
+    });
+    // (left, right, sashPosition)
+    Def(exports, "wxSplitterWindow_SplitVertically", Split<true>);
+    // (top, bottom, sashPosition)
+    Def(exports, "wxSplitterWindow_SplitHorizontally", Split<false>);
+    // (paneToHide)
+    Def(exports, "wxSplitterWindow_Unsplit",
+        [](Args a) { return Win<wxSplitterWindow>(a)->Unsplit(Has(a, 1) ? PaneArg(a, 1) : nullptr); });
+    Def(exports, "wxSplitterWindow_IsSplit", [](Args a) { return Win<wxSplitterWindow>(a)->IsSplit(); });
+    Def(exports, "wxSplitterWindow_SetSashPosition",
+        [](Args a) { Win<wxSplitterWindow>(a)->SetSashPosition(IntArg(a, 1)); });
+    Def(exports, "wxSplitterWindow_GetSashPosition",
+        [](Args a) { return Win<wxSplitterWindow>(a)->GetSashPosition(); });
+    Def(exports, "wxSplitterWindow_SetMinimumPaneSize",
+        [](Args a) { Win<wxSplitterWindow>(a)->SetMinimumPaneSize(IntArg(a, 1)); });
+    // (gravity): share of the extra space given to the first pane, from 0 to 1
+    Def(exports, "wxSplitterWindow_SetSashGravity", [](Args a) {
+        const double gravity = DoubleArg(a, 1);
+        if (0 > gravity || 1 < gravity) throw Napi::RangeError::New(a.Env(), "The gravity must be between 0 and 1");
+        Win<wxSplitterWindow>(a)->SetSashGravity(gravity);
+    });
+}
+
+void InitToolBar(Napi::Object exports) {
+    // (parent, id, pos, size, style)
+    Def(exports, "wxToolBar_new", [](Args a) {
+        return wxWindows.Add(new wxToolBar(
+            Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, wxTB_HORIZONTAL)
+        ));
+    });
+    // (style, id)
+    Def(exports, "wxFrame_CreateToolBar", [](Args a) -> wxWindow* {
+        auto* frame = Win<wxFrame>(a);
+        if (frame->GetToolBar()) throw Napi::Error::New(a.Env(), "This wxFrame already has a tool bar");
+        return frame->CreateToolBar(IntArg(a, 1, wxTB_DEFAULT_STYLE), IntArg(a, 2, wxID_ANY));
+    });
+    Def(exports, "wxFrame_GetToolBar", [](Args a) -> wxWindow* { return Win<wxFrame>(a)->GetToolBar(); });
+
+    // (id, label, bitmap, shortHelp, kind); returns the id of the tool
+    Def(exports, "wxToolBar_AddTool", [](Args a) {
+        auto* bar = Win<wxToolBar>(a);
+        const auto bitmap = Has(a, 3) ? BitmapFromJs(a.Env(), a[3]) : wxBitmapBundle();
+        if (!bitmap.IsOk() && !bar->HasFlag(wxTB_NOICONS))
+            throw Napi::TypeError::New(a.Env(), "A tool needs a wxBitmap, unless the style has wxTB_NOICONS");
+        const auto kind = static_cast<wxItemKind>(IntArg(a, 5, wxITEM_NORMAL));
+        auto* tool = bar->AddTool(IntArg(a, 1, wxID_ANY), StrArg(a, 2, ""), bitmap, StrArg(a, 4, ""), kind);
+        return static_cast<int>(tool->GetId());
+    });
+    Def(exports, "wxToolBar_AddControl", [](Args a) {
+        auto* bar = Win<wxToolBar>(a);
+        auto* control = Win<wxControl>(a, 1);
+        if (bar != control->GetParent())
+            throw Napi::Error::New(a.Env(), "The parent of the control must be the wxToolBar");
+        bar->AddControl(control, StrArg(a, 2, ""));
+    });
+    Def(exports, "wxToolBar_AddSeparator", [](Args a) { Win<wxToolBar>(a)->AddSeparator(); });
+    Def(exports, "wxToolBar_AddStretchableSpace", [](Args a) { Win<wxToolBar>(a)->AddStretchableSpace(); });
+    Def(exports, "wxToolBar_Realize", [](Args a) { return Win<wxToolBar>(a)->Realize(); });
+    Def(exports, "wxToolBar_DeleteTool", [](Args a) { return Win<wxToolBar>(a)->DeleteTool(ToolArg(a)); });
+    Def(exports, "wxToolBar_EnableTool",
+        [](Args a) { Win<wxToolBar>(a)->EnableTool(ToolArg(a), BoolArg(a, 2, true)); });
+    Def(exports, "wxToolBar_GetToolEnabled", [](Args a) { return Win<wxToolBar>(a)->GetToolEnabled(ToolArg(a)); });
+    Def(exports, "wxToolBar_ToggleTool",
+        [](Args a) { Win<wxToolBar>(a)->ToggleTool(ToolArg(a), BoolArg(a, 2, true)); });
+    Def(exports, "wxToolBar_GetToolState", [](Args a) { return Win<wxToolBar>(a)->GetToolState(ToolArg(a)); });
+}
+
+} // namespace
+
+void InitContainers(Napi::Object exports) {
+    InitBooks(exports);
+    InitScrolled(exports);
+    InitSplitter(exports);
+    InitToolBar(exports);
+}

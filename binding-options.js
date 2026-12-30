@@ -1,4 +1,4 @@
 module.exports = {
-  name: 'wx_node',
-  napi_versions: [8],
+    name: 'wx_node',
+    napi_versions: [8],
 };

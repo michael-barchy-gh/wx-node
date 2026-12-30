@@ -1,29 +1,18 @@
 # wx-node
 
-Node bindings (node module) for wxWidgets 3.4 stable (multi-platform: Windows, macOS, Linux)
+Node bindings for wxWidgets 3.4 stable, on Windows, macOS and Linux, built from source or installed as prebuilt binaries.
 
-Implements build and prebuild binaries
+## Goal
 
-C++ node library, use main file for main UI loop, return index in array of C++ objects instead of wxWidgets objects
+The next project is a replacement for `@nativescript/core`, to make a NativeScript desktop platform. To prepare it, wx-node must offer a wxWidgets equivalent for most NativeScript UI components. The components themselves, with their NativeScript API, belong to that other project.
 
-Does not replicate the exact wxWidgets API but stick to it closely
+## Principles
 
-e.g. wxWindow creates an entry in C++ "wxWindows" array and returns an "id" to JS (not the wxWindow object)
-
-Add a helper index.js functions to be able to use a object oriented syntax e.g. new wxWindow
-
-Next goal (in another project) is to create a @nativescript/core remplacement to build a nativescript desktop platform
-
-To prepare it, this project should implement most of the nativescript ui components.
-
-Include a mapping table in this file as wxWidget => nativescript UI component.
-
-## Syntax
-
-- Single quote when possible
-- 4 space identation
-- Syntaxe yoda
-- No comments in code (allowed for function/parameter description)
+- Stay close to the wxWidgets API (names, argument order, constants), without replicating it exactly
+- C++ keeps the objects in arrays and returns their index to JS as an `id`, never an object. `new wxWindow` adds an entry to the `wxWindows` array
+- `index.js` adds the object oriented syntax (`new wxWindow(...)`) on top of these ids
+- The main UI loop runs on the main thread of Node, without blocking timers, promises and I/O
+- A wrong call from JS throws an error. It must never crash the process or show a wxWidgets assertion
 
 ## Autonomy
 
@@ -31,111 +20,149 @@ Include a mapping table in this file as wxWidget => nativescript UI component.
 - Don't revert without asking
 - Don't start anything without asking
 
+## Syntax
+
+- Single quotes when possible
+- 4 space indentation
+- Yoda conditions: `0 === count`, `nullptr == window`
+- No comments in code, except to describe a function or its parameters
+
 ## Documentation
 
-- Update this file and README.md in the same change as the code: mapping table, status, commands
-- README.md is for the users of the module, this file is for the people and agents working on it
-
-## Structure
-
-- `src/main.cpp`: addon entry point, argument helpers, constants
-- `src/app.cpp`: wxApp and the main UI loop. `wxApp_Pump()` handles the waiting UI events, and index.js calls it from a Node timer
-- `src/events.cpp`: `Bind`, event data sent to JS
-- `src/windows.cpp`, `src/controls.cpp`, `src/menus.cpp`, `src/sizers.cpp`, `src/dialogs.cpp`: the bindings
-- `src/common.h`: object arrays, `Def()` and the C++/JS conversions
-- `index.js`: classes. A native function named `wxClass_Method` becomes a method of `wxClass`
-- `CMakeLists.txt`: downloads wxWidgets, links it statically, and lists the disabled wxWidgets modules (`wxUSE_*`)
-
-To add a widget: `Def(exports, "wxClass_new", ...)` and its methods in C++, the class in index.js (with its entry in `classes`), its events in `src/events.cpp`, a test, then the table below
+- Update this file and README.md in the same change as the code: mapping, status, commands
+- README.md is for the users of the module, this file is for those who work on it
 
 ## Commands
 
-- `npm run build`: builds `build/Release/wx_node.node` (the first build also compiles wxWidgets)
-- `npm test`: needs a display, opens windows
-- `npm run example`
-- `npm run prebuild`: builds, then copies the binary to `prebuilds/`
+| Command | Effect |
+| --- | --- |
+| `npm run build` | Builds `build/Release/wx_node.node`. The first build also compiles wxWidgets |
+| `npm run build -- --target wx_node` | Rebuilds the addon |
+| `npm test` | Opens windows, so it needs a display |
+| `npm run example` | Small example. `node examples/gallery.js` shows more components |
+| `npm run prebuild` | Builds, then copies the binary to `prebuilds/` |
+
+## Structure
+
+| File | Content |
+| --- | --- |
+| `index.js` | Classes. A native function named `wxClass_Method` becomes a method of `wxClass` |
+| `src/common.h` | Object arrays, `Def()`, conversions between C++ and JS |
+| `src/main.cpp` | Entry point, argument helpers, constants |
+| `src/app.cpp` | wxApp and the main loop: `wxApp_Pump()` handles the waiting events, called by a timer in `index.js` |
+| `src/events.cpp` | `Bind`, event types, event data sent to JS |
+| `src/windows.cpp` | wxWindow, wxFrame, wxPanel, wxStatusBar |
+| `src/containers.cpp` | Books, wxScrolledWindow, wxSplitterWindow, wxToolBar |
+| `src/controls.cpp` | Controls and pickers |
+| `src/images.cpp` | wxBitmap, wxStaticBitmap, wxFont |
+| `src/webview.cpp` | wxHtmlWindow, wxWebView |
+| `src/menus.cpp`, `src/sizers.cpp`, `src/dialogs.cpp` | Menus, sizers, dialogs |
+| `CMakeLists.txt` | Downloads wxWidgets, links it statically, disables the modules not used (`wxUSE_*`) |
+
+### Object lifetime
+
+- `ObjectArray` (windows, menus): emptied by wxWidgets when it destroys the object. An index is never reused
+- Sizers: emptied by their destructor. A sizer has one owner, a window or another sizer
+- `ValueArray` (fonts, bitmaps): copied by wxWidgets, removed when JS collects the object
+
+### Adding a widget
+
+1. C++: `Def(exports, "wxClass_new", ...)`, then one `Def` per method. Check every argument that wxWidgets would only assert on
+2. `index.js`: the class, and its entry in `classes`. A method returning a window also goes in `returnsWindow`
+3. `src/events.cpp`: its event types and their data. `src/main.cpp`: its constants
+4. A test in `test/`, then the mapping below and README.md
 
 ## Status
 
-- Windows x64: builds, tests pass
-- macOS, Linux: never built. `.github/workflows/prebuild.yml` is written but has never run
-- The existing code predates the Syntax section and does not follow it yet (2 spaces, comments, no yoda conditions)
+| Platform | Status |
+| --- | --- |
+| Windows x64 | Builds, tests pass |
+| macOS, Linux | Never built. `.github/workflows/prebuild.yml` has not been checked |
 
-## Mapping wxWidgets => NativeScript
+- wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
-Based on the exports of `@nativescript/core` 9.2.2 (`ui/index.d.ts`)
+## Mapping: NativeScript UI => wxWidgets
 
-- Done: the wxWidgets classes are available in JS. The NativeScript component itself belongs to the other project
-- Partial: usable, but a listed class or feature is missing
-- To do: not bound yet
+For each UI component exported by `@nativescript/core` 9.2.2, its wxWidgets equivalent, and whether wx-node exposes it.
 
 ### Components
 
-| wxWidgets | NativeScript | Status | Missing or to note |
+| NativeScript | wxWidgets | Exposed | Notes |
 | --- | --- | --- | --- |
-| wxStaticText | Label | Partial | Fonts, text alignment |
-| wxButton | Button | Partial | Fonts, images |
-| wxTextCtrl | TextField | Done | `secure` is `wxTE_PASSWORD`, `hint` is `SetHint` |
-| wxTextCtrl + `wxTE_MULTILINE` | TextView | Done | |
-| wxCheckBox or wxToggleButton | Switch | Done | wxWidgets has no native switch |
-| wxSlider | Slider | Done | Integers only: scale decimal values |
-| wxGauge | Progress | Done | |
-| wxActivityIndicator | ActivityIndicator | To do | |
-| wxSearchCtrl | SearchBar | To do | |
-| wxDatePickerCtrl | DatePicker | To do | |
-| wxTimePickerCtrl | TimePicker | To do | |
-| wxChoice or wxListBox | ListPicker | Done | A list instead of a wheel |
-| wxRadioBox, or a row of wxToggleButton | SegmentedBar, SegmentedBarItem | Done | |
-| wxStaticBitmap | Image | To do | Needs wxImage and wxBitmap |
-| wxVListBox, or wxScrolledWindow with recycled rows | ListView | To do | Item templates need rows made of windows |
-| wxPanel + wxBoxSizer | Repeater | Done | |
-| wxHtmlWindow | HtmlView | To do | wxHTML is already compiled |
-| wxWebView | WebView | To do | `wxUSE_WEBVIEW` is off in CMakeLists.txt |
-| wxPanel | ContentView, Placeholder, ProxyViewContainer | Done | |
+| ActivityIndicator | wxActivityIndicator | Yes | |
+| Button | wxButton | Yes | |
+| DatePicker | wxDatePickerCtrl | Yes | |
+| HtmlView | wxHtmlWindow | Yes | Simple HTML, without CSS or scripts |
+| Image | wxStaticBitmap + wxBitmap | Yes | `stretch` is `SetScaleMode`. URLs must be downloaded in JS |
+| Label | wxStaticText | Yes | |
+| ListPicker | wxChoice or wxListBox | Yes | A list instead of a wheel |
+| ListView | wxScrolledWindow + one wxPanel per row | Yes | No row recycling: long lists need it, in JS or with wxVListBox |
+| Progress | wxGauge | Yes | |
+| Repeater | wxPanel + wxBoxSizer | Yes | |
+| SearchBar | wxSearchCtrl | Yes | |
+| SegmentedBar | wxRadioBox, or a row of wxToggleButton | Yes | |
+| Slider | wxSlider | Yes | Integers: scale decimal values |
+| Switch | wxCheckBox or wxToggleButton | Yes | wxWidgets has no switch |
+| TextField | wxTextCtrl | Yes | `secure` is `wxTE_PASSWORD`, `hint` is `SetHint` |
+| TextView | wxTextCtrl with `wxTE_MULTILINE` | Yes | |
+| TimePicker | wxTimePickerCtrl | Yes | |
+| WebView | wxWebView | Yes | See Status for Linux |
 
 ### Containers and navigation
 
-| wxWidgets | NativeScript | Status | Missing or to note |
+| NativeScript | wxWidgets | Exposed | Notes |
 | --- | --- | --- | --- |
-| wxWindow | View, ViewBase | Partial | Fonts, opacity, cursors, custom drawing |
-| wxPanel | Page | Done | |
-| wxSimplebook in a wxFrame | Frame | To do | wxFrame is a top level window, not a NativeScript Frame |
-| wxToolBar, or a wxPanel at the top | ActionBar, ActionItem, NavigationButton | To do | The wxPanel version is already possible |
-| wxNotebook | TabView, TabViewItem | Partial | Tab icons, changing a tab title |
-| wxSplitterWindow | SplitView | To do | |
-| wxScrolledWindow | ScrollView | To do | |
+| ActionBar, ActionItem, NavigationButton | wxToolBar, or a wxPanel at the top of the page | Yes | |
+| ContentView, Placeholder, ProxyViewContainer | wxPanel | Yes | |
+| Frame | wxSimplebook | Yes | One page per entry of the history. Not wxFrame, which is a top level window |
+| Page | wxPanel | Yes | |
+| ScrollView | wxScrolledWindow | Yes | |
+| SplitView | wxSplitterWindow | Yes | Two panes: nest them for more |
+| TabView, TabViewItem | wxNotebook | Yes | |
+| View, ViewBase | wxWindow | Yes | |
 
 ### Layouts
 
-| wxWidgets | NativeScript | Status | Missing or to note |
+| NativeScript | wxWidgets | Exposed | Notes |
 | --- | --- | --- | --- |
-| wxBoxSizer | StackLayout | Done | |
-| wxGridBagSizer | GridLayout | To do | wxFlexGridSizer is bound but has no row or column span |
-| wxWrapSizer | WrapLayout | To do | |
-| Nested wxBoxSizer | DockLayout | Done | |
-| wxBoxSizer, wxWrapSizer | FlexboxLayout | Partial | wxWrapSizer. No equivalent for all flexbox rules |
-| No sizer, `SetPosition` and `SetSize` | AbsoluteLayout | Done | |
-| Overlapping wxPanel | RootLayout | Partial | Overlap and transparency vary by platform |
-| None | LiquidGlass, LiquidGlassContainer | None | iOS effect, use a wxPanel |
+| AbsoluteLayout | wxPanel without a sizer, `SetPosition` and `SetSize` | Yes | |
+| DockLayout | Nested wxBoxSizer | Yes | |
+| FlexboxLayout | wxBoxSizer, wxWrapSizer | Yes | Not all flexbox rules: the others need a layout computed in JS |
+| GridLayout | wxGridBagSizer | Yes | `*` is `AddGrowableCol` or `AddGrowableRow` |
+| LiquidGlass, LiquidGlassContainer | None | No | iOS effect: use a wxPanel |
+| RootLayout | Overlapping wxPanel | Yes | Overlap and transparency vary by platform |
+| StackLayout | wxBoxSizer | Yes | |
+| WrapLayout | wxWrapSizer | Yes | |
 
 ### Dialogs
 
-| wxWidgets | NativeScript | Status | Missing or to note |
+| NativeScript | wxWidgets | Exposed | Notes |
 | --- | --- | --- | --- |
-| wxMessageBox | alert, confirm | Partial | Custom button labels need wxMessageDialog |
-| wxTextEntryDialog | prompt | Done | |
-| wxDialog + wxTextCtrl | login | Done | |
-| wxSingleChoiceDialog, or wxDialog + wxButton | action | Partial | wxSingleChoiceDialog |
-| wxDialog + `ShowModal` | showModal | Partial | `ShowModal` blocks Node: `ShowWindowModal` or a non modal wxDialog would not |
+| action | wxSingleChoiceDialog, or wxDialog + wxButton | Yes | |
+| alert, confirm | wxMessageDialog | Yes | Blocks Node while open |
+| login | wxDialog + wxTextCtrl | Yes | |
+| prompt | wxTextEntryDialog | Yes | |
+| showModal | wxDialog, `ShowModalAsync` | Yes | `ShowModalAsync` is specific to wx-node: `ShowModal` blocks Node |
 
-### Other
+### Style and interaction
 
-| wxWidgets | NativeScript | Status | Missing or to note |
+These apply to every component.
+
+| NativeScript | wxWidgets | Exposed | Notes |
 | --- | --- | --- | --- |
-| wxFont | Font | To do | Needed by most components |
-| wxColour | Color | Partial | Passed as a string, no alpha handling checked |
-| wxPaintDC, wxGraphicsContext | Background, LinearGradient, borders, shadows | To do | |
-| wxTextAttr in wxTextCtrl, or wxStaticText markup | FormattedString, Span | To do | |
-| wxMouseEvent | tap, doubleTap, longPress, pan, touch | Partial | To be composed in JS |
-| wxGestureEvent classes | pinch, rotation, swipe | To do | Needs a touch device |
-| Node timers + `SetPosition`, `SetSize` | Animation, transitions | Partial | No rotation or scale for native controls |
+| Font properties | wxFont, `SetFont` | Yes | Font files: `wxFont.AddPrivateFont` |
+| `color`, `backgroundColor` | `SetForegroundColour`, `SetBackgroundColour` | Yes | CSS strings |
+| `opacity` | `SetTransparent` | Yes | Often limited to top level windows |
+| FormattedString, Span | `SetLabelMarkup` | Yes | Labels and buttons |
+| Borders, gradients, shadows | wxPaintDC, wxGraphicsContext | No | |
+| tap, doubleTap, touch, pan | wxMouseEvent | Yes | To be composed in JS |
+| longPress, pinch, rotation | wxGestureEvent, `EnableTouchEvents` | Yes | Not tested: needs a touch screen |
+| Page transitions | `wxSimplebook.SetEffects` | Yes | Not tested visually |
+| Animation | Node timers + `SetPosition`, `SetSize` | Yes | No rotation or scale of native controls |
+
+### Next
+
+1. Custom drawing: borders, gradients, rounded corners
+2. Row recycling for ListView
+3. TypeScript definitions
+4. First builds on macOS and Linux
