@@ -42,6 +42,29 @@ void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_SetMinSize", [](Args a) { Win<wxWindow>(a)->SetMinSize(SizeArg(a, 1)); });
     Def(exports, "wxWindow_SetMaxSize", [](Args a) { Win<wxWindow>(a)->SetMaxSize(SizeArg(a, 1)); });
     Def(exports, "wxWindow_SetPosition", [](Args a) { Win<wxWindow>(a)->Move(PointArg(a, 1)); });
+    // (rows): a flat array of id, x, y, width, height. Moves all these children at once
+    Def(exports, "wxWindow_MoveChildren", [](Args a) {
+        auto* parent = Win<wxWindow>(a);
+        if (2 > a.Length() || !a[1].IsArray()) throw Napi::TypeError::New(a.Env(), "Argument 2 must be an array");
+        const auto list = a[1].As<Napi::Array>();
+        std::vector<int> values;
+        for (uint32_t i = 0; list.Length() > i; i++) values.push_back(list.Get(i).ToNumber().Int32Value());
+        for (size_t i = 0; values.size() > i + 4; i += 5) {
+            const auto* child = wxWindows.Get(static_cast<uint32_t>(values[i]));
+            if (!child || parent != child->GetParent())
+                throw Napi::Error::New(a.Env(), "Only the children of the window can be moved");
+        }
+        const wxWindow::ChildrenRepositioningGuard guard(parent);
+        for (size_t i = 0; values.size() > i + 4; i += 5) {
+            auto* child = wxWindows.Get(static_cast<uint32_t>(values[i]));
+            child->SetSize(values[i + 1], values[i + 2], values[i + 3], values[i + 4]);
+        }
+    });
+    Def(exports, "wxWindow_Freeze", [](Args a) { Win<wxWindow>(a)->Freeze(); });
+    Def(exports, "wxWindow_Thaw", [](Args a) {
+        if (!Win<wxWindow>(a)->IsFrozen()) throw Napi::Error::New(a.Env(), "Thaw() without Freeze()");
+        Win<wxWindow>(a)->Thaw();
+    });
     Def(exports, "wxWindow_GetPosition", [](Args a) { return Win<wxWindow>(a)->GetPosition(); });
     // Device independent pixels, for high DPI screens
     Def(exports, "wxWindow_FromDIP", [](Args a) { return Win<wxWindow>(a)->FromDIP(IntArg(a, 1)); });

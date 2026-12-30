@@ -17,9 +17,12 @@ Object.assign(
 );
 installMethods();
 
+const { wxRecycledList } = require('./lib/recycled-list');
+
 module.exports = {
     ...Object.fromEntries(Object.entries(native).filter(([, value]) => 'function' !== typeof value)),
     ...classes,
+    wxRecycledList,
     wxNewEventType: native.wxNewEventType,
     wxMessageBox: (...args) => native.wxMessageBox(...args.map(unwrap)),
     /** Queues a command event, as if it came from this window. */

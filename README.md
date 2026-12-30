@@ -19,7 +19,8 @@ new MyApp().MainLoop();
 ```
 
 A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
-more components, and [examples/drawing.js](examples/drawing.js) custom drawing.
+more components, [examples/drawing.js](examples/drawing.js) custom drawing,
+and [examples/list.js](examples/list.js) a list of 100,000 rows.
 
 ## Status
 
@@ -39,6 +40,7 @@ Early version, not published on npm.
   `wxTextCtrl`, `wxSearchCtrl`, `wxCheckBox`, `wxRadioButton`, `wxRadioBox`, `wxChoice`, `wxListBox`,
   `wxComboBox`, `wxSlider`, `wxGauge`, `wxSpinCtrl`, `wxActivityIndicator`, `wxDatePickerCtrl`,
   `wxTimePickerCtrl`
+- **Long lists**: `wxRecycledList`, specific to wx-node
 - **Web**: `wxHtmlWindow`, `wxWebView` (off by default on Linux)
 - **Menus**: `wxMenuBar`, `wxMenu`
 - **Sizers**: `wxBoxSizer`, `wxStaticBoxSizer`, `wxGridSizer`, `wxFlexGridSizer`, `wxGridBagSizer`, `wxWrapSizer`
@@ -71,6 +73,28 @@ frame.Bind(wx.wxEVT_CLOSE_WINDOW, (event) => {
 
 As in wxWidgets, a handler that does not call `event.Skip()` replaces the default processing.
 
+### Long lists
+
+`wxRecycledList` only has windows for the visible rows, and reuses them while scrolling:
+
+```js
+const list = new wx.wxRecycledList(frame, wx.wxID_ANY, null, null, {
+    count: items.length,
+    rowHeight: 40,
+    createRow: (parent) => {
+        const row = new wx.wxPanel(parent);
+        row.text = new wx.wxStaticText(row);
+        return row;
+    },
+    bindRow: (row, index) => row.text.SetLabel(items[index]),
+});
+```
+
+- `rowHeight` can be a function of the index. `rowType(index)` keeps different kinds of rows apart
+- `SetRowCount(count)` and `RefreshRows(first, last)` show changes in the items
+- `ScrollToRow(index)`, `GetVisibleRows()` and the `onVisibleRows(first, last)` option deal with the position
+- A row shows different items over time: in an event handler, `GetRowIndex(window)` gives the current one
+
 ### Drawing
 
 A `wxEVT_PAINT` handler can draw shapes, gradients, text and images:
@@ -99,6 +123,7 @@ earlier, to go back to the DC.
   wait too. On Windows, this also happens while a window is being moved or resized.
 - `dialog.ShowModalAsync()` is an addition: it returns a promise for the return code, and Node keeps running. It is
   not available for the native dialogs (files, folders, messages).
+- `wxEVT_SCROLLED` is an addition: a `wxScrolledWindow` sends it after scrolling.
 - `wxWebView.RunScriptAsync()` returns a promise for the result, as a string.
 - Dates are JavaScript `Date` objects.
 - Positions are `[x, y]` or `{ x, y }`, sizes `[w, h]` or `{ width, height }`, and colours are strings.

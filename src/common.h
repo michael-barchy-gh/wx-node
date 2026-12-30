@@ -86,6 +86,8 @@ private:
     std::vector<std::unique_ptr<T>> m_values;
 };
 
+wxDECLARE_EVENT(wxEVT_SCROLLED, wxScrollWinEvent);
+
 extern ObjectArray<wxWindow>& wxWindows;
 extern ObjectArray<wxMenu>& wxMenus;
 

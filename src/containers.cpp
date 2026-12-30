@@ -5,7 +5,38 @@
 #include <wx/splitter.h>
 #include <wx/toolbar.h>
 
+#include <cstdlib>
+
+wxDEFINE_EVENT(wxEVT_SCROLLED, wxScrollWinEvent);
+
 namespace {
+
+// Sends wxEVT_SCROLLED once the position has changed: wxEVT_SCROLLWIN_* events come before.
+// With recycling, a jump replaces all the children: they are not scrolled, and are painted once.
+class ScrolledWindow : public wxScrolledWindow {
+public:
+    using wxScrolledWindow::wxScrolledWindow;
+
+    void EnableRecycling() { m_recycling = true; }
+
+    void ScrollWindow(int dx, int dy, const wxRect* rect) override {
+        const bool isJump = m_recycling && GetClientSize().GetHeight() <= std::abs(dy);
+        if (isJump)
+            Freeze();
+        else
+            wxScrolledWindow::ScrollWindow(dx, dy, rect);
+        if (!IsBeingDeleted()) {
+            const int orientation = 0 == dy ? wxHORIZONTAL : wxVERTICAL;
+            wxScrollWinEvent event(wxEVT_SCROLLED, GetScrollPos(orientation), orientation);
+            event.SetEventObject(this);
+            ProcessWindowEvent(event);
+        }
+        if (isJump) Thaw();
+    }
+
+private:
+    bool m_recycling = false;
+};
 
 int PageArg(Args a) {
     const int page = IntArg(a, 1);
@@ -110,7 +141,7 @@ void InitBooks(Napi::Object exports) {
 void InitScrolled(Napi::Object exports) {
     // (parent, id, pos, size, style)
     Def(exports, "wxScrolledWindow_new", [](Args a) {
-        return wxWindows.Add(new wxScrolledWindow(
+        return wxWindows.Add(new ScrolledWindow(
             Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, wxHSCROLL | wxVSCROLL)
         ));
     });
@@ -121,6 +152,12 @@ void InitScrolled(Napi::Object exports) {
         [](Args a) { Win<wxScrolledWindow>(a)->SetVirtualSize(SizeArg(a, 1)); });
     Def(exports, "wxScrolledWindow_GetVirtualSize", [](Args a) { return Win<wxScrolledWindow>(a)->GetVirtualSize(); });
     Def(exports, "wxScrolledWindow_FitInside", [](Args a) { Win<wxScrolledWindow>(a)->FitInside(); });
+    // The wxEVT_SCROLLED handler then has to replace the children after a jump
+    Def(exports, "wxScrolledWindow_EnableRecycling", [](Args a) {
+        auto* window = dynamic_cast<ScrolledWindow*>(Win<wxScrolledWindow>(a));
+        if (!window) ThrowBadObject(a, 0, "wxScrolledWindow");
+        window->EnableRecycling();
+    });
     // (position): in scroll steps
     Def(exports, "wxScrolledWindow_Scroll", [](Args a) { Win<wxScrolledWindow>(a)->Scroll(PointArg(a, 1)); });
     Def(exports, "wxScrolledWindow_GetViewStart", [](Args a) { return Win<wxScrolledWindow>(a)->GetViewStart(); });
