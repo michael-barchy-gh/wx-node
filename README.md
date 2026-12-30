@@ -18,7 +18,10 @@ class MyApp extends wx.wxApp {
 new MyApp().MainLoop();
 ```
 
-A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
+`npm run kitchen-sink` shows every component and feature, with a log of the events. Its code is in
+[examples/kitchen-sink/pages/](examples/kitchen-sink/pages/), one file per theme.
+
+A shorter example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
 more components, [examples/drawing.js](examples/drawing.js) custom drawing,
 [examples/list.js](examples/list.js) a list of 100,000 rows, and [examples/messages.js](examples/messages.js) rows
 of automatic height.

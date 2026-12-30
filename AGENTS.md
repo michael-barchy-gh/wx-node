@@ -41,6 +41,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `npm run build -- --target wx_node` | Rebuilds the addon |
 | `npm test` | Opens windows, so it needs a display |
 | `npm run example` | Small example. `node examples/gallery.js` shows more components, `node examples/drawing.js` custom drawing, `node examples/list.js` a long list, `node examples/messages.js` rows of automatic height |
+| `npm run kitchen-sink` | Every component and feature, one page per theme in `examples/kitchen-sink/pages/` |
 | `npm run prebuild` | Builds, then copies the binary to `prebuilds/` |
 
 ## Structure
@@ -84,7 +85,8 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 2. `lib/`: the class, exported by its file. A method returning a window also goes in `returnsWindow`, in `lib/methods.js`
 3. `src/events.cpp`: its event types and their data. `src/constants.cpp`: its constants
 4. `types/`: the class, its constants and its events. `npm test` fails if something is missing
-5. A test in `test/`, then the mapping below and README.md
+5. `examples/kitchen-sink/`: a demonstration. `npm test` fails if a class, a method or an event is missing there
+6. A test in `test/`, then the mapping below and README.md
 
 ## Status
 
@@ -99,6 +101,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
 - On Windows, creating a control in a visible window repaints all the controls still at the same place, and new ones all start at (0, 0). Creating many is only fast before `Show()`, or between `Freeze()` and `Thaw()` on their parent, as `wxRecycledList` does
 - On Windows, `/DELAYLOAD:NODE.EXE` lets the addon load in an executable with another name. cmake-js only sets it for `SHARED` libraries, and ours is a `MODULE`
+- On Windows, `wxSHOW_EFFECT_BLEND` fails on child windows, including the pages of a wxSimplebook: they are not shown nor hidden correctly. It works on top level windows
 - On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
 - On Linux, `StaticText` in `src/controls.cpp` gives wrapped texts the best size they have on Windows
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
@@ -180,7 +183,7 @@ These apply to every component.
 | Shadows | wxGraphicsContext | Yes | No blur: draw several translucent shapes, as in `examples/drawing.js` |
 | tap, doubleTap, touch, pan | wxMouseEvent | Yes | To be composed in JS |
 | longPress, pinch, rotation | wxGestureEvent, `EnableTouchEvents` | Yes | Not tested: needs a touch screen |
-| Page transitions | `wxSimplebook.SetEffects` | Yes | Not tested visually |
+| Page transitions | `wxSimplebook.SetEffects` | Yes | Not tested visually. No `wxSHOW_EFFECT_BLEND` on Windows |
 | Animation | Node timers + `SetPosition`, `SetSize` | Yes | No rotation or scale of native controls |
 
 ### Next

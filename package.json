@@ -20,7 +20,8 @@
     "build": "node scripts/build.js",
     "prebuild": "node scripts/build.js && pkg-prebuilds-copy --baseDir build/Release --source wx_node.node --name=wx_node --strip --napi_version=8",
     "test": "node --test test/*.test.js",
-    "example": "node examples/hello.js"
+    "example": "node examples/hello.js",
+    "kitchen-sink": "node examples/kitchen-sink"
   },
   "engines": {
     "node": ">=18.17"
