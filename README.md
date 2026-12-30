@@ -26,14 +26,29 @@ more components, [examples/drawing.js](examples/drawing.js) custom drawing,
 [examples/list.js](examples/list.js) a list of 100,000 rows, and [examples/messages.js](examples/messages.js) rows
 of automatic height.
 
+## Installation
+
+wx-node is not on the npm registry: install it from GitHub, which has the prebuilt binaries.
+
+```sh
+npm install "https://github.com/michael-barchy-gh/wx-node.git#main" --save
+```
+
+npm 12 refuses Git addresses by default: write `allow-git=root` in the `.npmrc` file of your project, or add
+`--allow-git=root` to the command. It also warns that it blocked the install script, which is not needed when there
+is a binary for your platform. Otherwise, npm builds wx-node from source: install the
+[requirements](#building-from-source) first.
+
+To always get the same version, replace `main` with the id of a commit which has a `prebuilds` folder.
+
 ## Status
 
-Early version, not published on npm.
+Early version.
 
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Builds, tests pass |
-| macOS arm64 | Not tested yet |
+| macOS arm64 | Not tested yet, no prebuilt binary |
 | Linux x64 (GTK 3) | Builds, tests pass on Ubuntu 22.04, without `wxWebView` |
 
 ## What is available
@@ -206,7 +221,3 @@ npm test
 
 The first build downloads and compiles wxWidgets, which is linked statically. `npm run prebuild` also
 copies the binary to `prebuilds/`.
-
-When the module is installed as a dependency, it uses the prebuilt binary for the platform, or builds from
-source if there is none. npm 12 blocks install scripts by default: if it has to build, allow it with
-`npm install-scripts approve wx-node`.
