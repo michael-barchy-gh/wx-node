@@ -20,7 +20,8 @@ new MyApp().MainLoop();
 
 A larger example is in [examples/hello.js](examples/hello.js): run it with `npm run example`. [examples/gallery.js](examples/gallery.js) shows
 more components, [examples/drawing.js](examples/drawing.js) custom drawing,
-and [examples/list.js](examples/list.js) a list of 100,000 rows.
+[examples/list.js](examples/list.js) a list of 100,000 rows, and [examples/messages.js](examples/messages.js) rows
+of automatic height.
 
 ## Status
 
@@ -105,6 +106,10 @@ const list = new wx.wxRecycledList(frame, wx.wxID_ANY, null, null, {
 ```
 
 - `rowHeight` can be a function of the index. `rowType(index)` keeps different kinds of rows apart
+- Without `rowHeight`, each row is as high as its content needs, once `bindRow` has filled it. A text with the
+  `wxST_WRAP` style follows the width of the list in a vertical sizer. Beside something else, call `Wrap(width)` in
+  `bindRow`, where the row already has its width. The rows not shown yet count for `estimatedRowHeight`, so the
+  scroll bar is approximate. If the content of a row changes later, call `RefreshRows(index, index)`
 - `SetRowCount(count)` and `RefreshRows(first, last)` show changes in the items
 - `ScrollToRow(index)`, `GetVisibleRows()` and the `onVisibleRows(first, last)` option deal with the position
 - A row shows different items over time: in an event handler, `GetRowIndex(window)` gives the current one

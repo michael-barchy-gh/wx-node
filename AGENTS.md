@@ -40,7 +40,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `npm run build` | Builds `build/Release/wx_node.node`. The first build also compiles wxWidgets |
 | `npm run build -- --target wx_node` | Rebuilds the addon |
 | `npm test` | Opens windows, so it needs a display |
-| `npm run example` | Small example. `node examples/gallery.js` shows more components, `node examples/drawing.js` custom drawing, `node examples/list.js` a long list |
+| `npm run example` | Small example. `node examples/gallery.js` shows more components, `node examples/drawing.js` custom drawing, `node examples/list.js` a long list, `node examples/messages.js` rows of automatic height |
 | `npm run prebuild` | Builds, then copies the binary to `prebuilds/` |
 
 ## Structure
@@ -55,6 +55,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `lib/windows.js`, `lib/dialogs.js`, `lib/controls.js` | Classes of windows, dialogs, controls |
 | `lib/graphics.js`, `lib/menus.js`, `lib/sizers.js` | Classes of fonts, images and drawing, menus, sizers |
 | `lib/recycled-list.js` | wxRecycledList, a list which reuses its rows. Not a wxWidgets class |
+| `lib/row-heights.js` | Offsets of its rows, whose heights are fixed, computed or measured |
 | `index.d.ts`, `types/` | TypeScript definitions, one file per theme. `test/types.test.js` compares them with the real API |
 | `src/common.h` | Object arrays, `Def()`, conversions between C++ and JS |
 | `src/main.cpp` | Entry point, argument helpers |
@@ -97,6 +98,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 - On Windows, wxGraphicsContext uses Direct2D: the default renderer of wxWidgets, GDI+, ignores `BeginLayer`. Its result reaches the wxDC when the context ends
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
 - On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
+- On Linux, `StaticText` in `src/controls.cpp` gives wrapped texts the best size they have on Windows
 - wxWebView is off by default on Linux (`WX_NODE_WEBVIEW`), because the whole addon would then need WebKitGTK to load
 
 ## Mapping: NativeScript UI => wxWidgets
@@ -112,9 +114,9 @@ For each UI component exported by `@nativescript/core` 9.2.2, its wxWidgets equi
 | DatePicker | wxDatePickerCtrl | Yes | |
 | HtmlView | wxHtmlWindow | Yes | Simple HTML, without CSS or scripts |
 | Image | wxStaticBitmap + wxBitmap | Yes | `stretch` is `SetScaleMode`. URLs must be downloaded in JS |
-| Label | wxStaticText | Yes | |
+| Label | wxStaticText | Yes | `textWrap` is `wxST_WRAP`, which only works in a vertical sizer, or `Wrap` |
 | ListPicker | wxChoice or wxListBox | Yes | A list instead of a wheel |
-| ListView | `wxRecycledList`, made with wxScrolledWindow | Yes | Specific to wx-node. `rowType` is `itemTemplateSelector`, `onVisibleRows` allows `loadMoreItems`. Row heights must be known: no automatic height |
+| ListView | `wxRecycledList`, made with wxScrolledWindow | Yes | Specific to wx-node. `rowType` is `itemTemplateSelector`, `onVisibleRows` allows `loadMoreItems`. Without `rowHeight`, rows are measured once shown |
 | Progress | wxGauge | Yes | |
 | Repeater | wxPanel + wxBoxSizer | Yes | |
 | SearchBar | wxSearchCtrl | Yes | |
@@ -182,4 +184,3 @@ These apply to every component.
 ### Next
 
 1. First build on macOS
-2. Automatic row heights for `wxRecycledList`

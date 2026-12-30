@@ -39,6 +39,7 @@ void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_SetClientSize", [](Args a) { Win<wxWindow>(a)->SetClientSize(SizeArg(a, 1)); });
     Def(exports, "wxWindow_GetClientSize", [](Args a) { return Win<wxWindow>(a)->GetClientSize(); });
     Def(exports, "wxWindow_GetBestSize", [](Args a) { return Win<wxWindow>(a)->GetBestSize(); });
+    Def(exports, "wxWindow_GetEffectiveMinSize", [](Args a) { return Win<wxWindow>(a)->GetEffectiveMinSize(); });
     Def(exports, "wxWindow_SetMinSize", [](Args a) { Win<wxWindow>(a)->SetMinSize(SizeArg(a, 1)); });
     Def(exports, "wxWindow_SetMaxSize", [](Args a) { Win<wxWindow>(a)->SetMaxSize(SizeArg(a, 1)); });
     Def(exports, "wxWindow_SetPosition", [](Args a) { Win<wxWindow>(a)->Move(PointArg(a, 1)); });

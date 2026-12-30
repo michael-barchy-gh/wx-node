@@ -7,8 +7,10 @@ export interface wxRecycledListOptions<Row extends wxWindow = wxWindow, Type = u
     createRow(list: wxRecycledList, type: Type): Row;
     /** Shows an item in a new or reused row. */
     bindRow(row: Row, index: number): void;
-    /** In pixels. */
-    rowHeight: number | ((index: number) => number);
+    /** In pixels. Without it, each row is as high as its content needs. */
+    rowHeight?: number | ((index: number) => number);
+    /** In pixels, without rowHeight: the height of the rows not shown yet. */
+    estimatedRowHeight?: number;
     count?: number;
     /** Rows are only reused for the same type. */
     rowType?(index: number): Type;

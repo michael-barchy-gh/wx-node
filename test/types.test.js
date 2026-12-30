@@ -13,6 +13,7 @@ const source = files.join('\n').replace(/\r/g, '');
 const NOT_DECLARED = new Set([
     'wxWindow.MoveChildren',
     'wxScrolledWindow.EnableRecycling',
+    'wxScrolledWindow.AdjustScrolling',
     'wxSizer.AddWindow',
     'wxSizer.AddSizer',
     'wxGridBagSizer.AddWindow',

@@ -102,6 +102,7 @@ export const wxSP_WRAP: number;
 export const wxLI_HORIZONTAL: number;
 export const wxLI_VERTICAL: number;
 export const wxST_NO_AUTORESIZE: number;
+export const wxST_WRAP: number;
 export const wxST_ELLIPSIZE_END: number;
 export const wxNB_TOP: number;
 export const wxNB_BOTTOM: number;

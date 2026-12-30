@@ -65,6 +65,8 @@ export class wxWindow extends wxObject {
     SetClientSize(size: SizeLike): void;
     GetClientSize(): wxSize;
     GetBestSize(): wxSize;
+    /** The size given to SetMinSize(), completed by GetBestSize(). */
+    GetEffectiveMinSize(): wxSize;
     SetMinSize(size: SizeLike): void;
     SetMaxSize(size: SizeLike): void;
     SetPosition(position: PointLike): void;

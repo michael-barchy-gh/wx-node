@@ -12,6 +12,49 @@
 #include <cmath>
 
 namespace {
+#ifdef __WXGTK__
+// With wxST_WRAP, the best size is the size once wrapped by the sizer, as on Windows.
+// wxGTK always returns the size on one line, so that a parent never gets the right height.
+class StaticText : public wxStaticText {
+public:
+    using wxStaticText::wxStaticText;
+
+    void SetLabel(const wxString& label) override {
+        m_wrapped = wxDefaultSize;
+        wxStaticText::SetLabel(label);
+    }
+
+    bool SetFont(const wxFont& font) override {
+        m_wrapped = wxDefaultSize;
+        return wxStaticText::SetFont(font);
+    }
+
+    wxSize GetMinSizeFromKnownDirection(int direction, int size, int availableOtherDir) override {
+        const wxSize wrapped = wxStaticText::GetMinSizeFromKnownDirection(direction, size, availableOtherDir);
+        if (wxDefaultSize != wrapped) {
+            m_wrapped = wrapped;
+            InvalidateBestSize();
+        }
+        return wrapped;
+    }
+
+protected:
+    wxSize DoGetBestSize() const override {
+        return wxDefaultSize == m_wrapped ? wxStaticText::DoGetBestSize() : m_wrapped;
+    }
+
+    bool DoSetLabelMarkup(const wxString& markup) override {
+        m_wrapped = wxDefaultSize;
+        return wxStaticText::DoSetLabelMarkup(markup);
+    }
+
+private:
+    wxSize m_wrapped = wxDefaultSize;
+};
+#else
+using StaticText = wxStaticText;
+#endif
+
 // Methods of wxTextEntry
 template <class T>
 void DefTextEntry(Napi::Object exports, const std::string& cls) {
@@ -156,7 +199,7 @@ void InitControls(Napi::Object exports) {
     DefLabelled<wxToggleButton>(exports, "wxToggleButton");
     DefBoolValue<wxToggleButton>(exports, "wxToggleButton");
 
-    DefLabelled<wxStaticText>(exports, "wxStaticText");
+    DefLabelled<StaticText>(exports, "wxStaticText");
     Def(exports, "wxStaticText_Wrap", [](Args a) { Win<wxStaticText>(a)->Wrap(IntArg(a, 1)); });
 
     DefLabelled<wxStaticBox>(exports, "wxStaticBox");

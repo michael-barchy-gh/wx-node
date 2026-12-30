@@ -116,6 +116,7 @@ void InitConstants(Napi::Object exports) {
     C(wxLI_HORIZONTAL);
     C(wxLI_VERTICAL);
     C(wxST_NO_AUTORESIZE);
+    C(wxST_WRAP);
     C(wxST_ELLIPSIZE_END);
     C(wxNB_TOP);
     C(wxNB_BOTTOM);

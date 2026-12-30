@@ -19,7 +19,15 @@ public:
 
     void EnableRecycling() { m_recycling = true; }
 
+    void AdjustScrolling(int height, int position) {
+        m_adjusting = true;
+        SetVirtualSize(1, height);
+        Scroll(-1, position);
+        m_adjusting = false;
+    }
+
     void ScrollWindow(int dx, int dy, const wxRect* rect) override {
+        if (m_adjusting) return;
         const bool isJump = m_recycling && GetClientSize().GetHeight() <= std::abs(dy);
         if (isJump)
             Freeze();
@@ -36,6 +44,7 @@ public:
 
 private:
     bool m_recycling = false;
+    bool m_adjusting = false;
 };
 
 int PageArg(Args a) {
@@ -157,6 +166,12 @@ void InitScrolled(Napi::Object exports) {
         auto* window = dynamic_cast<ScrolledWindow*>(Win<wxScrolledWindow>(a));
         if (!window) ThrowBadObject(a, 0, "wxScrolledWindow");
         window->EnableRecycling();
+    });
+    // (height, position): changes the virtual height and the scroll position, without moving the children nor events
+    Def(exports, "wxScrolledWindow_AdjustScrolling", [](Args a) {
+        auto* window = dynamic_cast<ScrolledWindow*>(Win<wxScrolledWindow>(a));
+        if (!window) ThrowBadObject(a, 0, "wxScrolledWindow");
+        window->AdjustScrolling(IntArg(a, 1), IntArg(a, 2));
     });
     // (position): in scroll steps
     Def(exports, "wxScrolledWindow_Scroll", [](Args a) { Win<wxScrolledWindow>(a)->Scroll(PointArg(a, 1)); });
