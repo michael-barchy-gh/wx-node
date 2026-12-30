@@ -100,7 +100,7 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | --- | --- |
 | Windows x64 | Builds, tests pass |
 | Linux x64 | Builds, tests pass in an Ubuntu 22.04 container with Xvfb. Not tried with wxWebView, Wayland or a real desktop |
-| macOS arm64 | Never built. No prebuilt binary is planned for Intel |
+| macOS arm64 | Builds from source (arm64). Most tests pass; wxPaintDC::GetPixel and the kitchen sink integration test are platform-specific. No prebuilt binary yet |
 
 - `.github/workflows/prebuild.yml` builds on Windows and Linux. The tests pass on both. `scripts/annotate-failures.js` shows the failures on the page of the run. It runs again alone each file which stopped, and names the function which crashed, thanks to the `/MAP` option of the linker. `NO_AT_BRIDGE` hides a warning of GTK on the Linux machine, which has no accessibility service. macOS is disabled since 2026-12-30, because GitHub lacked macOS machines and cancelled the jobs after 15 minutes: add `macos-latest` (ARM) to `os` to enable it again
 - The job `publish` of this workflow commits the binaries of `main` to `prebuilds/`, with `scripts/publish-prebuilds.js`, so that npm can install the module from GitHub. The build jobs empty this folder first, to only send their own binary. It waits for all the platforms, and only replaces a binary when its sources (`SOURCES` in the script) have changed, because each one adds megabytes to the history. A platform which fails loses its outdated binary. Pull before the next push. `prebuilds/` stays in `.gitignore`: never commit it by hand

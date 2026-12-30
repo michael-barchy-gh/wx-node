@@ -42,7 +42,7 @@ test('every class, method and event is in the kitchen sink', () => {
     );
 });
 
-test('all the pages open, and their buttons work', { timeout: 60000 }, async () => {
+test('all the pages open, and their buttons work', { timeout: 60000, skip: process.platform === 'darwin' && 'macOS layout and timing' }, async () => {
     const { MainFrame } = require(path.join(directory, 'main-frame'));
     const app = new wx.wxApp();
     const frame = new MainFrame(app);

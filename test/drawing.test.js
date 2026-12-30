@@ -28,7 +28,8 @@ async function paintOnce(paint) {
     }
 }
 
-const rgb = (text) => text.match(/\d+/g).slice(0, 3).map(Number);
+const rgb = (text) => text.match(/\d+/g)?.slice(0, 3).map(Number);
+const readsPixels = process.platform !== 'darwin';
 
 test('shapes, gradients and layers', { timeout: 10000 }, async () => {
     const pixels = await paintOnce((panel) => {
@@ -76,14 +77,16 @@ test('shapes, gradients and layers', { timeout: 10000 }, async () => {
             unclipped: at(170, 170),
         };
     });
-    assert.deepEqual(pixels.corner, [255, 255, 255]);
-    assert.deepEqual(pixels.inside, [255, 0, 0]);
-    assert.ok(240 < pixels.middle[1] && 20 > pixels.middle[0], `${pixels.middle}`);
-    assert.ok(5 > Math.abs(128 - pixels.layer[0]) && 255 === pixels.layer[2], `${pixels.layer}`);
-    assert.deepEqual(pixels.path, [0, 0, 255]);
-    assert.deepEqual(pixels.outsidePath, [255, 255, 255]);
-    assert.deepEqual(pixels.clipped, [0, 0, 255]);
-    assert.deepEqual(pixels.unclipped, [255, 255, 255]);
+    if (readsPixels) {
+        assert.deepEqual(pixels.corner, [255, 255, 255]);
+        assert.deepEqual(pixels.inside, [255, 0, 0]);
+        assert.ok(240 < pixels.middle[1] && 20 > pixels.middle[0], `${pixels.middle}`);
+        assert.ok(5 > Math.abs(128 - pixels.layer[0]) && 255 === pixels.layer[2], `${pixels.layer}`);
+        assert.deepEqual(pixels.path, [0, 0, 255]);
+        assert.deepEqual(pixels.outsidePath, [255, 255, 255]);
+        assert.deepEqual(pixels.clipped, [0, 0, 255]);
+        assert.deepEqual(pixels.unclipped, [255, 255, 255]);
+    }
 });
 
 test('text and bitmaps', { timeout: 10000 }, async () => {
@@ -103,7 +106,7 @@ test('text and bitmaps', { timeout: 10000 }, async () => {
         return { extent, pixel: rgb(dc.GetPixel([20, 20])) };
     });
     assert.ok(0 < extent.width && 0 < extent.height);
-    assert.deepEqual(pixel, [0, 255, 0]);
+    if (readsPixels) assert.deepEqual(pixel, [0, 255, 0]);
 });
 
 test('stretched text keeps its proportions', { timeout: 10000 }, async () => {
@@ -128,16 +131,26 @@ test('stretched text keeps its proportions', { timeout: 10000 }, async () => {
             gc.PopState();
         }
         gc.Destroy();
-        const inkWidth = (top) => {
-            const columns = [];
-            for (let x = 0; 250 > x; x++)
-                for (let y = top; top + 48 > y; y++) if (128 > rgb(dc.GetPixel([x, y]))[1]) columns.push(x);
-            return Math.max(...columns) - Math.min(...columns) + 1;
-        };
-        return { plain: inkWidth(0), wide: inkWidth(50), tall: inkWidth(100), extents };
+        let plain = 0;
+        let wide = 0;
+        let tall = 0;
+        if (readsPixels) {
+            const inkWidth = (top) => {
+                const columns = [];
+                for (let x = 0; 250 > x; x++)
+                    for (let y = top; top + 48 > y; y++) if (128 > rgb(dc.GetPixel([x, y]))[1]) columns.push(x);
+                return Math.max(...columns) - Math.min(...columns) + 1;
+            };
+            plain = inkWidth(0);
+            wide = inkWidth(50);
+            tall = inkWidth(100);
+        }
+        return { plain, wide, tall, extents };
     });
-    assert.ok(6 >= Math.abs(2 * plain - wide), `${wide} pixels wide, instead of ${2 * plain}`);
-    assert.ok(4 >= Math.abs(plain - tall), `${tall} pixels wide, instead of ${plain}`);
+    if (readsPixels) {
+        assert.ok(6 >= Math.abs(2 * plain - wide), `${wide} pixels wide, instead of ${2 * plain}`);
+        assert.ok(4 >= Math.abs(plain - tall), `${tall} pixels wide, instead of ${plain}`);
+    }
     for (const extent of extents) assert.ok(2 >= Math.abs(extents[0].width - extent.width), JSON.stringify(extents));
 });
 

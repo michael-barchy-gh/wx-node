@@ -17,6 +17,11 @@ foreach(opt MEDIACTRL STC OPENGL RICHTEXT PROPGRID RIBBON AUI XRC
     set(wxUSE_${opt} OFF CACHE BOOL "" FORCE)
 endforeach()
 
+if(APPLE)
+    set(wxUSE_ZLIB builtin CACHE STRING "" FORCE)
+    set(wxUSE_LIBICONV OFF CACHE BOOL "" FORCE)
+endif()
+
 if(UNIX AND NOT APPLE)
     set(WX_NODE_WEBVIEW_DEFAULT OFF)
 else()

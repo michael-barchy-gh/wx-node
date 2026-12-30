@@ -48,7 +48,7 @@ Early version.
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Builds, tests pass |
-| macOS arm64 | Not tested yet, no prebuilt binary |
+| macOS arm64 | Builds from source, tests mostly pass, no prebuilt binary |
 | Linux x64 (GTK 3) | Builds, tests pass on Ubuntu 22.04, without `wxWebView` |
 
 ## What is available

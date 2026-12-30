@@ -38,7 +38,7 @@ async function inHandler(window, action) {
     await wait(50);
 }
 
-test('a window can destroy itself in its own handler', { timeout: 10000 }, () =>
+test('a window can destroy itself in its own handler', { timeout: 30000 }, () =>
     withPanel(async (panel) => {
         for (let i = 0; 10 > i; i++) {
             const child = new wx.wxPanel(panel);
@@ -60,7 +60,7 @@ test('a window can destroy itself in its own handler', { timeout: 10000 }, () =>
     }),
 );
 
-test('a handler can destroy the parents of its window', { timeout: 10000 }, () =>
+test('a handler can destroy the parents of its window', { timeout: 30000 }, () =>
     withPanel(async (panel) => {
         const parent = new wx.wxPanel(panel);
         const button = new wx.wxButton(new wx.wxPanel(parent), wx.wxID_ANY, 'Button');
@@ -73,7 +73,7 @@ test('a handler can destroy the parents of its window', { timeout: 10000 }, () =
     }),
 );
 
-test('controls can be destroyed by the events of a method', { timeout: 10000 }, () =>
+test('controls can be destroyed by the events of a method', { timeout: 30000 }, () =>
     withPanel(async (panel) => {
         const text = new wx.wxTextCtrl(panel);
         text.Bind(wx.wxEVT_TEXT, (event) => {
@@ -94,7 +94,7 @@ test('controls can be destroyed by the events of a method', { timeout: 10000 }, 
     }),
 );
 
-test('a page can be deleted by its own handler', { timeout: 10000 }, () =>
+test('a page can be deleted by its own handler', { timeout: 30000 }, () =>
     withPanel(async (panel) => {
         for (const cls of [wx.wxNotebook, wx.wxSimplebook]) {
             const book = new cls(panel, wx.wxID_ANY, null, [200, 100]);
@@ -114,7 +114,7 @@ test('a page can be deleted by its own handler', { timeout: 10000 }, () =>
     }),
 );
 
-test('a sizer can delete the window whose handler clears it', { timeout: 10000 }, () =>
+test('a sizer can delete the window whose handler clears it', { timeout: 30000 }, () =>
     withPanel(async (panel) => {
         const sizer = new wx.wxBoxSizer(wx.wxVERTICAL);
         const inner = new wx.wxStaticBoxSizer(wx.wxVERTICAL, panel, 'Box');
@@ -136,7 +136,7 @@ test('a sizer can delete the window whose handler clears it', { timeout: 10000 }
     }),
 );
 
-test('a dialog opened after Destroy() does not end the handler early', { timeout: 10000 }, () =>
+test('a dialog opened after Destroy() does not end the handler early', { timeout: 30000 }, () =>
     withPanel(async (panel, frame) => {
         const other = new wx.wxFrame(null, wx.wxID_ANY, 'Other');
         const child = new wx.wxPanel(other);

@@ -34,7 +34,7 @@ function makeList(options) {
 function check(list, expectedHeight = heightOf) {
     const [first, last] = list.GetVisibleRows();
     const { width, height } = list.GetClientSize();
-    const shown = list.GetChildren().filter((row) => row.IsShown());
+    const shown = list.GetChildren().filter((row) => list.GetRowIndex(row) >= 0 && row.IsShown());
     assert.equal(shown.length, last - first + 1);
     let y = list.GetRow(first).GetPosition().y;
     assert.ok(0 >= y, `first row at ${y}`);

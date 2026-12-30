@@ -1,5 +1,30 @@
 #include "common.h"
 
+#if defined(__APPLE__)
+namespace wxMouseCapture {
+extern wxVector<wxWindow*> stack;
+}
+static void ReleaseCaptured(wxWindow* changed) {
+    auto& stack = wxMouseCapture::stack;
+    while (!stack.empty()) {
+        wxWindow* top = stack.back();
+        if (top != changed) {
+            bool descendant = false;
+            for (wxWindow* parent = top; nullptr != parent; parent = parent->GetParent())
+                if (parent == changed) { descendant = true; break; }
+            if (!descendant) break;
+        }
+        wxWindow* win = top;
+        win->CallAfter([win] {
+            wxMouseCaptureLostEvent lost(win->GetId());
+            lost.SetEventObject(win);
+            win->ProcessWindowEvent(lost);
+        });
+        win->ReleaseMouse();
+    }
+}
+#endif
+
 void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_new", [](Args a) {
         return wxWindows.Add(
@@ -19,11 +44,37 @@ void InitWindows(Napi::Object exports) {
     Def(exports, "wxWindow_FindWindow",
         [](Args a) { return Win<wxWindow>(a)->FindWindow(static_cast<long>(IntArg(a, 1))); });
 
-    Def(exports, "wxWindow_Show", [](Args a) { return Win<wxWindow>(a)->Show(BoolArg(a, 1, true)); });
-    Def(exports, "wxWindow_Hide", [](Args a) { return Win<wxWindow>(a)->Hide(); });
+    Def(exports, "wxWindow_Show", [](Args a) {
+        auto* win = Win<wxWindow>(a);
+        const bool show = BoolArg(a, 1, true);
+#if defined(__APPLE__)
+        if (!show) ReleaseCaptured(win);
+#endif
+        return win->Show(show);
+    });
+    Def(exports, "wxWindow_Hide", [](Args a) {
+        auto* win = Win<wxWindow>(a);
+#if defined(__APPLE__)
+        ReleaseCaptured(win);
+#endif
+        return win->Hide();
+    });
     Def(exports, "wxWindow_IsShown", [](Args a) { return Win<wxWindow>(a)->IsShown(); });
-    Def(exports, "wxWindow_Enable", [](Args a) { return Win<wxWindow>(a)->Enable(BoolArg(a, 1, true)); });
-    Def(exports, "wxWindow_Disable", [](Args a) { return Win<wxWindow>(a)->Disable(); });
+    Def(exports, "wxWindow_Enable", [](Args a) {
+        auto* win = Win<wxWindow>(a);
+        const bool enable = BoolArg(a, 1, true);
+#if defined(__APPLE__)
+        if (!enable) ReleaseCaptured(win);
+#endif
+        return win->Enable(enable);
+    });
+    Def(exports, "wxWindow_Disable", [](Args a) {
+        auto* win = Win<wxWindow>(a);
+#if defined(__APPLE__)
+        ReleaseCaptured(win);
+#endif
+        return win->Disable();
+    });
     Def(exports, "wxWindow_IsEnabled", [](Args a) { return Win<wxWindow>(a)->IsEnabled(); });
     Def(exports, "wxWindow_Close", [](Args a) { return Win<wxWindow>(a)->Close(BoolArg(a, 1, false)); });
     Def(exports, "wxWindow_Destroy", [](Args a) { return DestroySafely(Win<wxWindow>(a)); });

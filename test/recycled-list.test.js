@@ -30,7 +30,7 @@ function makeList(options) {
 function check(list, heightOf = () => 40, offsetOf = (index) => 40 * index) {
     const [first, last] = list.GetVisibleRows();
     const top = 10 * list.GetViewStart().y;
-    const shown = list.GetChildren().filter((row) => row.IsShown());
+    const shown = list.GetChildren().filter((row) => list.GetRowIndex(row) >= 0 && row.IsShown());
     assert.equal(shown.length, last - first + 1);
     for (let index = first; last >= index; index++) {
         const row = list.GetRow(index);
