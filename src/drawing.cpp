@@ -47,6 +47,11 @@ const T& ValueArg(Args a, size_t i, const ValueArray<T>& values, const char* nam
 
 } // namespace
 
+void ReleaseDrawing() {
+    wxGraphicsBrushes.Clear();
+    wxGraphicsPaths.Clear();
+}
+
 struct PaintScope::Objects {
     std::unique_ptr<wxDC> dc;
     uint32_t dcId = 0;

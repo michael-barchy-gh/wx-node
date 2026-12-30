@@ -8,6 +8,7 @@
     "index.js",
     "binding-options.js",
     "CMakeLists.txt",
+    "cmake",
     "index.d.ts",
     "types",
     "lib",

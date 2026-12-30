@@ -1,0 +1,25 @@
+# Makes graphicsd2d.cpp of wxWidgets use wxNodeMemoryTargetHolder to draw on a DC without alpha
+# source: graphicsd2d.cpp
+# header: direct2d-target.h
+function(patch_direct2d source header)
+    set(anchor "class wxNullContext : public wxGraphicsContext\n")
+    set(old "m_renderTargetHolder(new wxD2DDCRenderTargetResourceHolder(direct2dFactory, dc.GetHDC(), alphaMode))")
+    set(new "m_renderTargetHolder(D2D1_ALPHA_MODE_IGNORE == alphaMode
+        ? static_cast<wxD2DRenderTargetResourceHolder*>(new wxNodeMemoryTargetHolder(direct2dFactory, dc.GetHDC()))
+        : new wxD2DDCRenderTargetResourceHolder(direct2dFactory, dc.GetHDC(), alphaMode))")
+    get_filename_component(folder "${source}" DIRECTORY)
+    configure_file("${header}" "${folder}/direct2d-target.h" COPYONLY)
+    file(READ "${source}" code)
+    string(FIND "${code}" "wxNodeMemoryTargetHolder" patched)
+    if(NOT -1 EQUAL patched)
+        return()
+    endif()
+    string(FIND "${code}" "${anchor}" has_anchor)
+    string(FIND "${code}" "${old}" has_old)
+    if(-1 EQUAL has_anchor OR -1 EQUAL has_old)
+        message(FATAL_ERROR "${source} has changed: update cmake/patch-direct2d.cmake")
+    endif()
+    string(REPLACE "${anchor}" "#include \"direct2d-target.h\"\n\n${anchor}" code "${code}")
+    string(REPLACE "${old}" "${new}" code "${code}")
+    file(WRITE "${source}" "${code}")
+endfunction()

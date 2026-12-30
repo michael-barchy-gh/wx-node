@@ -5,6 +5,11 @@
 #include <wx/splitter.h>
 #include <wx/toolbar.h>
 
+#ifdef __WXMSW__
+#include <wx/msw/private.h>
+#endif
+
+#include <algorithm>
 #include <cstdlib>
 
 wxDEFINE_EVENT(wxEVT_SCROLLED, wxScrollWinEvent);
@@ -17,7 +22,12 @@ class ScrolledWindow : public wxScrolledWindow {
 public:
     using wxScrolledWindow::wxScrolledWindow;
 
-    void EnableRecycling() { m_recycling = true; }
+    // Moving the rows is slow: the mouse wheel then scrolls once for all its waiting events
+    void EnableRecycling() {
+        if (m_recycling) return;
+        m_recycling = true;
+        Bind(wxEVT_MOUSEWHEEL, &ScrolledWindow::OnWheel, this);
+    }
 
     void AdjustScrolling(int height, int position) {
         m_adjusting = true;
@@ -43,8 +53,54 @@ public:
     }
 
 private:
+    void OnWheel(wxMouseEvent& event) {
+        if (wxMOUSE_WHEEL_VERTICAL != event.GetWheelAxis() || 0 == event.GetWheelDelta()) {
+            event.Skip();
+            return;
+        }
+        const int lines = event.IsPageScroll() ? GetScrollPageSize(wxVERTICAL) : event.GetLinesPerAction();
+        m_wheelLines -= static_cast<double>(event.GetWheelRotation()) * lines / event.GetWheelDelta();
+        if (m_wheelWaiting) return;
+        m_wheelWaiting = true;
+        CallAfter([this] {
+#ifdef __WXMSW__
+            MSG message;
+            while (::PeekMessage(&message, nullptr, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE))
+                ::DispatchMessage(&message);
+#endif
+            m_wheelWaiting = false;
+            const int whole = static_cast<int>(m_wheelLines);
+            m_wheelLines -= whole;
+            if (0 != whole) Scroll(-1, std::max(0, GetViewStart().y + whole));
+        });
+    }
+
+    double m_wheelLines = 0;
+    bool m_wheelWaiting = false;
     bool m_recycling = false;
     bool m_adjusting = false;
+};
+
+class Simplebook : public wxSimplebook {
+public:
+    using wxSimplebook::wxSimplebook;
+
+    void SetAnimation(wxShowEffect show, wxShowEffect hide, unsigned timeout) {
+        m_show = show;
+        m_hide = hide;
+        m_timeout = timeout;
+    }
+
+protected:
+    void DoShowPage(wxWindow* page, bool show) override {
+        AnimateShow(page, show, show ? m_show : m_hide, m_timeout);
+        if (show && page->IsShownOnScreen()) page->SetFocus();
+    }
+
+private:
+    wxShowEffect m_show = wxSHOW_EFFECT_NONE;
+    wxShowEffect m_hide = wxSHOW_EFFECT_NONE;
+    unsigned m_timeout = 0;
 };
 
 int PageArg(Args a) {
@@ -79,8 +135,8 @@ int ToolArg(Args a) {
     return id;
 }
 
-wxSimplebook* SimplebookArg(Args a) {
-    auto* book = dynamic_cast<wxSimplebook*>(Win<wxWindow>(a));
+Simplebook* SimplebookArg(Args a) {
+    auto* book = dynamic_cast<Simplebook*>(Win<wxWindow>(a));
     if (!book) ThrowBadObject(a, 0, "wxSimplebook");
     return book;
 }
@@ -95,15 +151,14 @@ void InitBooks(Napi::Object exports) {
     // (parent, id, pos, size, style)
     Def(exports, "wxSimplebook_new", [](Args a) {
         return wxWindows.Add(
-            new wxSimplebook(Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, 0))
+            new Simplebook(Win<wxWindow>(a), IntArg(a, 1, wxID_ANY), PointArg(a, 2), SizeArg(a, 3), IntArg(a, 4, 0))
         );
     });
     // (showEffect, hideEffect, timeout)
     Def(exports, "wxSimplebook_SetEffects", [](Args a) {
         auto* book = SimplebookArg(a);
         const auto show = EffectArg(a, 1, false);
-        book->SetEffects(show, Has(a, 2) ? EffectArg(a, 2, false) : show);
-        book->SetEffectTimeout(IntArg(a, 3, 0));
+        book->SetAnimation(show, Has(a, 2) ? EffectArg(a, 2, false) : show, IntArg(a, 3, 0));
     });
 
     // (page, text, select, imageIndex)

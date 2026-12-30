@@ -36,6 +36,11 @@ FetchContent_Declare(wxWidgets
 )
 FetchContent_MakeAvailable(wxWidgets)
 
+if(WIN32)
+    include(cmake/patch-direct2d.cmake)
+    patch_direct2d("${wxwidgets_SOURCE_DIR}/src/msw/graphicsd2d.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/direct2d-target.h")
+endif()
+
 add_library(${PROJECT_NAME} MODULE
     src/main.cpp
     src/constants.cpp
@@ -44,6 +49,7 @@ add_library(${PROJECT_NAME} MODULE
     src/windows.cpp
     src/capture.cpp
     src/destroy.cpp
+    src/effects.cpp
     src/controls.cpp
     src/menus.cpp
     src/sizers.cpp

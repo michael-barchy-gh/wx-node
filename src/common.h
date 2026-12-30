@@ -83,6 +83,8 @@ public:
         if (Get(id)) m_values[id.As<Napi::Number>().Uint32Value()].reset();
     }
 
+    void Clear() { m_values.clear(); }
+
 private:
     std::vector<std::unique_ptr<T>> m_values;
 };
@@ -196,6 +198,9 @@ void InitContainers(Napi::Object exports);
 void InitImages(Napi::Object exports);
 void InitDrawing(Napi::Object exports);
 
+// Releases the brushes and paths which JS still has: they must not outlive the renderer of wxWidgets
+void ReleaseDrawing();
+
 class wxBookCtrlBase;
 
 // These delete windows. During an event handler, which may belong to one of them, they only hide the windows:
@@ -217,6 +222,9 @@ private:
 
 // A wxSHOW_EFFECT_* constant for this window. Windows can only blend top level windows: others get no effect
 wxShowEffect EffectArg(Args a, size_t i, bool isTopLevel);
+
+// ShowWithEffect() or HideWithEffect(), painting the parent in time for the animation to be seen
+bool AnimateShow(wxWindow* win, bool show, wxShowEffect effect, unsigned timeout);
 
 // Owns what a wxEVT_PAINT handler creates to paint: all of it ends with the handler.
 // Without any wxPaintDC, Windows would send the event again for ever, so there is always one.

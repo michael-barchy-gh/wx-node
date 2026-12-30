@@ -3,9 +3,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+const { setTimeout: wait } = require('node:timers/promises');
 const wx = require('..');
 
-new wx.wxApp();
+const app = new wx.wxApp();
 
 test('all the effects show and hide', () => {
     const frame = new wx.wxFrame(null);
@@ -26,6 +27,32 @@ test('all the effects show and hide', () => {
     }
     frame.Destroy();
 });
+
+test(
+    'the parent is painted while a window disappears',
+    { skip: 'win32' !== process.platform && 'only for Windows' },
+    async () => {
+        const frame = new wx.wxFrame(null);
+        const parent = new wx.wxPanel(frame, wx.wxID_ANY, null, [200, 100]);
+        const panel = new wx.wxPanel(parent, wx.wxID_ANY, null, [200, 100]);
+        let paints = 0;
+        parent.Bind(wx.wxEVT_PAINT, () => paints++);
+        const done = app.MainLoop();
+        frame.Show();
+        try {
+            for (const name of ['SLIDE_TO_LEFT', 'ROLL_TO_BOTTOM', 'EXPAND']) {
+                panel.Show();
+                await wait(100);
+                paints = 0;
+                assert.equal(panel.HideWithEffect(wx[`wxSHOW_EFFECT_${name}`], 200), true);
+                assert.ok(1 < paints, `${name}: ${paints} paintings`);
+            }
+        } finally {
+            frame.Destroy();
+            await done;
+        }
+    },
+);
 
 test('pages can blend without an error of the system', () => {
     const script = `

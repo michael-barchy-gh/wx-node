@@ -106,6 +106,14 @@ void PrepareWindowsProcess() {
 
     ::SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 }
+
+// Otherwise Windows unloads them with the last object of Direct2D, while their own threads may still run
+void KeepDirect2DLoaded() {
+    for (const auto* name : {L"d3d10warp.dll", L"d3d11.dll", L"dxgi.dll", L"windowscodecs.dll"}) {
+        HMODULE module = nullptr;
+        ::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, name, &module);
+    }
+}
 #endif
 
 // The default handler shows a blocking dialog box
@@ -120,6 +128,10 @@ void OnNodeExit(void*) {
     g_shuttingDown = true;
     if (g_callbackDepth > 0) return;
     g_app = nullptr;
+    ReleaseDrawing();
+#ifdef __WXMSW__
+    KeepDirect2DLoaded();
+#endif
     wxEntryCleanup();
 }
 

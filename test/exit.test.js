@@ -28,6 +28,17 @@ const cases = {
         'app.MainLoop(); frame.Bind(wx.wxEVT_BUTTON, () => process.exit(4)); wx.wxPostEvent(frame, wx.wxEVT_BUTTON);',
         4,
     ],
+    'ends while JS keeps a path and a gradient': [
+        `const panel = new wx.wxPanel(frame); panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT); globalThis.kept = [];
+     panel.Bind(wx.wxEVT_PAINT, () => {
+         const gc = wx.wxGraphicsContext.Create(new wx.wxPaintDC(panel));
+         const path = gc.CreatePath(); path.AddRectangle(0, 0, 9, 9);
+         const brush = gc.CreateLinearGradientBrush(0, 0, 9, 9, [['red', 0], ['blue', 1]]);
+         gc.SetBrush(brush); gc.FillPath(path); kept.push(path, brush); frame.Close();
+     });
+     frame.Show(); app.MainLoop().then(() => { if (0 === kept.length) process.exitCode = 5; });`,
+        0,
+    ],
     'an error in an event handler is an uncaught exception': [
         'app.MainLoop(); frame.Bind(wx.wxEVT_BUTTON, () => { throw new Error("oops"); }); wx.wxPostEvent(frame, wx.wxEVT_BUTTON);',
         (code) => 0 !== code && null !== code,

@@ -66,6 +66,9 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | `src/windows.cpp` | wxWindow, wxFrame, wxPanel, wxStatusBar |
 | `src/capture.cpp` | Mouse capture |
 | `src/destroy.cpp` | Destruction of windows, delayed during event handlers |
+| `src/effects.cpp` | `ShowWithEffect`, `HideWithEffect` and the effects of wxSimplebook |
+| `src/direct2d-target.h` | Compiled inside wxWidgets on Windows: a faster surface for wxGraphicsContext |
+| `cmake/patch-direct2d.cmake` | Adds it to the sources of wxWidgets, and fails if they have changed |
 | `src/containers.cpp` | Books, wxScrolledWindow, wxSplitterWindow, wxToolBar |
 | `src/controls.cpp` | Controls and pickers |
 | `src/images.cpp` | wxBitmap, wxStaticBitmap, wxFont |
@@ -97,13 +100,17 @@ The next project is a replacement for `@nativescript/core`, to make a NativeScri
 | --- | --- |
 | Windows x64 | Builds, tests pass |
 | Linux x64 | Builds, tests pass in an Ubuntu 22.04 container with Xvfb. Not tried with wxWebView, Wayland or a real desktop |
-| macOS | Never built |
+| macOS arm64 | Never built. No prebuilt binary is planned for Intel |
 
-- `.github/workflows/prebuild.yml` has never run
+- `.github/workflows/prebuild.yml` builds on Windows and Linux. The tests pass on both. `scripts/annotate-failures.js` shows the failures on the page of the run. It runs again alone each file which stopped, and names the function which crashed, thanks to the `/MAP` option of the linker. `NO_AT_BRIDGE` hides a warning of GTK on the Linux machine, which has no accessibility service. macOS only has an ARM machine, `macos-latest`. No job ran on it yet: on 2026-12-30, GitHub lacked macOS machines and cancelled the jobs after 15 minutes. Run them again later
 - On Windows, wxGraphicsContext uses Direct2D: the default renderer of wxWidgets, GDI+, ignores `BeginLayer`. Its result reaches the wxDC when the context ends
 - On Windows, repainting costs a few milliseconds per child window, whatever its content: use few windows per row, and measure scrolling with the main loop running
 - On Windows, creating a control in a visible window repaints all the controls still at the same place, and new ones all start at (0, 0). Creating many is only fast before `Show()`, or between `Freeze()` and `Thaw()` on their parent, as `wxRecycledList` does
 - On Windows, `/DELAYLOAD:NODE.EXE` lets the addon load in an executable with another name. cmake-js only sets it for `SHARED` libraries, and ours is a `MODULE`
+- On Windows, wxWidgets creates a new Direct2D target for each painting, which takes more than 10 ms even for a tiny window. `wxNodeMemoryTargetHolder` draws in memory instead: less than 0.5 ms for a row of a list
+- Brushes and paths of wxGraphicsContext must not outlive wxWidgets: `OnNodeExit()` calls `ReleaseDrawing()` first. On Windows, it also keeps the libraries of Direct2D loaded, otherwise Windows unloads them while the process still runs
+- On Windows, a child window which disappears with an effect only uncovers its parent at the end: `AnimateShow()` paints the parent at each step
+- The mouse wheel sends three scrolls per notch in wxWidgets. A `wxRecycledList` scrolls once for all the waiting events, without `wxEVT_SCROLLWIN_LINEUP` or `LINEDOWN`
 - On Windows, `wxSHOW_EFFECT_BLEND` fails on child windows, including the pages of a wxSimplebook, and leaves them half shown. `EffectArg()` replaces it with no effect for them
 - On Linux, the result of `Dispatch()` is ignored: GTK always announces the end of the loop outside of `gtk_main()`
 - On Linux, `StaticText` in `src/controls.cpp` gives wrapped texts the best size they have on Windows
